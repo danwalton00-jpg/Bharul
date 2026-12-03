@@ -204,7 +204,14 @@
   updateCameraUI(false); runChecks();
 
   // Real one-to-one WebRTC calling, using the existing /signal WebSocket and /ice-config endpoint.
-  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[] };
+  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null };
+  const callTimer=document.createElement('span'); callTimer.id='callDuration'; callTimer.className='record-status'; callTimer.textContent='00:00'; callTimer.setAttribute('aria-label','Call duration');
+  const callVoice=document.createElement('p'); callVoice.id='callVoiceStatus'; callVoice.className='microcopy'; callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
+  $('callStatus').parentElement.insertBefore(callVoice,$('callStatus'));
+  $('callStatus').parentElement.insertBefore(callTimer,$('callStatus'));
+  function renderCallDuration(){const seconds=call.connectedAt?Math.floor((Date.now()-call.connectedAt)/1000):0;callTimer.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+  function startCallDuration(){if(call.connectedAt)return;call.connectedAt=Date.now();renderCallDuration();call.timer=setInterval(renderCallDuration,1000);}
+  function resetCallDuration(){if(call.timer)clearInterval(call.timer);call.timer=null;call.connectedAt=0;renderCallDuration();}
   const callStatus = (message) => { $('callStatus').textContent = message; };
   const callBadge = (message, kind='neutral') => { $('callBadge').textContent=message; $('callBadge').className='status '+kind; };
   const callSend = (payload) => {
@@ -221,7 +228,7 @@
     call.pc.ontrack=e=>{const remote=$('remoteCallVideo');if(e.streams[0])remote.srcObject=e.streams[0];callStatus('Connected · live media received');callBadge('Connected','good');};
     call.pc.onconnectionstatechange=()=>{
       const state=call.pc?.connectionState;
-      if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');}
+      if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');startCallDuration();}
       else if(state==='connecting'){callStatus('Connecting media…');callBadge('Connecting');}
       else if(state==='failed'){callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');}
       else if(state==='disconnected'){callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');}
@@ -261,7 +268,9 @@
       if(room.length<6)throw new Error('Room code must contain at least 6 letters or numbers.');
       $('callRoom').value=room;call.room=room;
       callStatus('Requesting microphone and camera permission…');callBadge('Starting');
-      call.local=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+      call.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
+      if(!call.local.getAudioTracks().length)throw new Error('Safari did not provide a microphone audio track. Check microphone permission and try again.');
+      callVoice.textContent='Microphone ready · '+(call.local.getAudioTracks()[0].getSettings?.().deviceId?'selected device':'Safari default input')+' → WebRTC. No voice conversion is being applied.';
       $('localCallVideo').srcObject=call.local;
       await preparePeerConnection();
       const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal';
@@ -290,7 +299,8 @@
     if(call.local){call.local.getTracks().forEach(track=>track.stop());call.local=null;}
     $('localCallVideo').srcObject=null;$('remoteCallVideo').srcObject=null;
     $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;
-    $('startCall').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;
+    $('startCall').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
+    callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
     callStatus('Not in a call');callBadge('Ready');
   }
   $('startCall').addEventListener('click',startCall);
