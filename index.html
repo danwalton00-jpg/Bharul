@@ -69,6 +69,13 @@
       <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Voice and video calls</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
       <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
       <div class="call-join-row"><label class="sr-only" for="callRoom">Call room code</label><input id="callRoom" maxlength="40" autocomplete="off" placeholder="Enter a room code or create one"><button class="btn primary" id="startCall">Start / join call</button><button class="btn" id="copyCallLink" disabled>Copy invite link</button></div>
+      <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
+        <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
+        <div class="mia-meter"><span id="miaMeterBar"></span></div>
+        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>HeyGen Mia voice</small><b id="miaHeygenState">Not connected</b></div></div>
+        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Mia Voice routes live microphone audio through Safari Web Audio into Bharul WebRTC. This initial build is transparent pass-through, not HeyGen voice conversion.</p>
+        <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button></div>
+      </section>
       <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay playsinline></video><span>Other person</span></div></div>
       <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn danger" id="endCall" disabled>End call</button><span id="callStatus" role="status" aria-live="polite">Not in a call</span></div>
       <p class="microcopy">Calls use the deployed Bharul signaling service and browser WebRTC. STUN is configured; a TURN relay is still needed for reliable connections on restrictive networks. Calls are not recorded by this feature.</p>
