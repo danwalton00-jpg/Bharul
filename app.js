@@ -204,7 +204,35 @@
   updateCameraUI(false); runChecks();
 
   // Real one-to-one WebRTC calling, using the existing /signal WebSocket and /ice-config endpoint.
-  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null };
+  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0 };
+  let miaPreviewStream=null,miaPreviewContext=null,miaPreviewFrame=0;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  function miaStatus(message,badge='Standby',kind='neutral'){$('miaVoiceMessage').textContent=message;$('miaVoiceBadge').textContent=badge;$('miaVoiceBadge').className='status '+kind;}
+  function meterLoop(analyser,preview=false){
+    const data=new Uint8Array(analyser.fftSize);const tick=()=>{analyser.getByteTimeDomainData(data);let sum=0;for(const n of data){const v=(n-128)/128;sum+=v*v;}const rms=Math.sqrt(sum/data.length);$('miaMeterBar').style.width=Math.min(100,Math.max(2,Math.round(rms*260)))+'%';};
+    const loop=()=>{tick();if(preview)miaPreviewFrame=requestAnimationFrame(loop);else call.meterFrame=requestAnimationFrame(loop);};loop();
+  }
+  function stopMiaPreview(){
+    if(miaPreviewFrame)cancelAnimationFrame(miaPreviewFrame);miaPreviewFrame=0;
+    if(miaPreviewStream){miaPreviewStream.getTracks().forEach(t=>t.stop());miaPreviewStream=null;}
+    if(miaPreviewContext){miaPreviewContext.close().catch(()=>{});miaPreviewContext=null;}
+    $('miaPreviewButton').disabled=false;$('miaStopPreviewButton').disabled=true;
+    if(!call.local){$('miaMicState').textContent='Not started';$('miaMeterBar').style.width='0%';miaStatus('Microphone test stopped. Start a call to route audio to the other participant.');}
+  }
+  async function startMiaPreview(){
+    if(!secure||!navigator.mediaDevices?.getUserMedia||!AudioContextClass){miaStatus('Open Bharul over HTTPS in Safari and allow microphone access.','Unavailable','bad');return;}
+    try{stopMiaPreview();miaPreviewStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});miaPreviewContext=new AudioContextClass();await miaPreviewContext.resume();const source=miaPreviewContext.createMediaStreamSource(miaPreviewStream),analyser=miaPreviewContext.createAnalyser();analyser.fftSize=512;source.connect(analyser);$('miaMicState').textContent='Permission granted';$('miaPreviewButton').disabled=true;$('miaStopPreviewButton').disabled=false;miaStatus('Microphone test active on this device only. No audio is sent to a caller.','Mic active','good');meterLoop(analyser,true);}
+    catch(err){miaStatus(err.message||'Microphone permission failed. Check Safari website settings.','Mic error','bad');}
+  }
+  $('miaPreviewButton').addEventListener('click',startMiaPreview);$('miaStopPreviewButton').addEventListener('click',stopMiaPreview);
+  async function createMiaCallAudioTrack(){
+    const input=call.local?.getAudioTracks()[0];if(!input)throw new Error('No Safari microphone track was supplied.');
+    if(!AudioContextClass){$('miaMicState').textContent='Direct mic';$('miaRtcState').textContent='Original track';miaStatus('Web Audio is unavailable; using the original microphone track.','Direct audio');return input;}
+    call.audioContext=new AudioContextClass();await call.audioContext.resume();call.audioSource=call.audioContext.createMediaStreamSource(new MediaStream([input]));call.audioAnalyser=call.audioContext.createAnalyser();call.audioAnalyser.fftSize=512;call.audioDestination=call.audioContext.createMediaStreamDestination();call.audioSource.connect(call.audioAnalyser);call.audioSource.connect(call.audioDestination);call.audioOutputTrack=call.audioDestination.stream.getAudioTracks()[0];$('miaMicState').textContent='Active';$('miaRtcState').textContent='Track ready';$('miaHeygenState').textContent='Not connected';miaStatus('Live microphone routed through Safari Web Audio into Bharul WebRTC. HeyGen live voice conversion is not connected; no synthetic voice is being claimed.','Audio ready','good');meterLoop(call.audioAnalyser,false);return call.audioOutputTrack;
+  }
+  async function stopMiaCallAudio(){
+    if(call.meterFrame)cancelAnimationFrame(call.meterFrame);call.meterFrame=0;if(call.audioOutputTrack){call.audioOutputTrack.stop();call.audioOutputTrack=null;}if(call.audioContext){await call.audioContext.close().catch(()=>{});call.audioContext=null;}call.audioSource=null;call.audioAnalyser=null;call.audioDestination=null;$('miaMeterBar').style.width='0%';$('miaMicState').textContent='Not started';$('miaRtcState').textContent='Not connected';
+  }
   const callTimer=document.createElement('span'); callTimer.id='callDuration'; callTimer.className='record-status'; callTimer.textContent='00:00'; callTimer.setAttribute('aria-label','Call duration');
   const callVoice=document.createElement('p'); callVoice.id='callVoiceStatus'; callVoice.className='microcopy'; callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
   $('callStatus').parentElement.insertBefore(callVoice,$('callStatus'));
@@ -233,7 +261,9 @@
       else if(state==='failed'){callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');}
       else if(state==='disconnected'){callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');}
     };
-    call.local.getTracks().forEach(track=>call.pc.addTrack(track,call.local));
+    const outgoingAudio=await createMiaCallAudioTrack();
+    call.local.getVideoTracks().forEach(track=>call.pc.addTrack(track,call.local));
+    call.pc.addTrack(outgoingAudio,new MediaStream([outgoingAudio]));
   }
   async function flushPendingIce() {
     if(!call.pc?.remoteDescription)return;
@@ -268,6 +298,7 @@
       if(room.length<6)throw new Error('Room code must contain at least 6 letters or numbers.');
       $('callRoom').value=room;call.room=room;
       callStatus('Requesting microphone and camera permission…');callBadge('Starting');
+      stopMiaPreview();
       call.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
       if(!call.local.getAudioTracks().length)throw new Error('Safari did not provide a microphone audio track. Check microphone permission and try again.');
       callVoice.textContent='Microphone ready · '+(call.local.getAudioTracks()[0].getSettings?.().deviceId?'selected device':'Safari default input')+' → WebRTC. No voice conversion is being applied.';
@@ -297,6 +328,7 @@
     if(call.ws){call.ws.close();call.ws=null;}
     if(call.pc){call.pc.ontrack=null;call.pc.onicecandidate=null;call.pc.close();call.pc=null;}
     if(call.local){call.local.getTracks().forEach(track=>track.stop());call.local=null;}
+    await stopMiaCallAudio();
     $('localCallVideo').srcObject=null;$('remoteCallVideo').srcObject=null;
     $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;
     $('startCall').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
@@ -306,7 +338,7 @@
   $('startCall').addEventListener('click',startCall);
   $('endCall').addEventListener('click',()=>endCall(true));
   $('toggleCallMic').addEventListener('click',()=>{
-    if(!call.local)return;call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);
+    if(!call.local)return;call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);if(call.audioOutputTrack)call.audioOutputTrack.enabled=!call.muted;
     $('toggleCallMic').textContent=call.muted?'Unmute microphone':'Mute microphone';
   });
   $('toggleCallCamera').addEventListener('click',()=>{
