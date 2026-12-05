@@ -75,6 +75,54 @@ function editImage(req,res){
   });
   req.pipe(bb);
 }
+
+const voiceRequestsByIp = new Map();
+async function convertVoice(req,res) {
+  if(!originAllowed(req)) return json(res,403,{error:'Origin not allowed'});
+  const apiKey=process.env.ELEVENLABS_API_KEY;
+  if(!apiKey) return json(res,503,{error:'ElevenLabs voice conversion is not configured. Add ELEVENLABS_API_KEY to the Render environment.'});
+  const ip=req.socket.remoteAddress||'unknown', now=Date.now();
+  const recent=(voiceRequestsByIp.get(ip)||[]).filter(t=>now-t<60_000);
+  if(recent.length>=80) return json(res,429,{error:'Voice conversion rate limit reached. Please wait a minute.'});
+  recent.push(now); voiceRequestsByIp.set(ip,recent);
+  if(!(req.headers['content-type']||'').startsWith('multipart/form-data')) return json(res,400,{error:'Send one audio chunk as multipart form data.'});
+  let audio=null, audioMime='audio/webm', audioName='bharul-mic.webm', failed=false;
+  const bb=Busboy({headers:req.headers,limits:{fileSize:2*1024*1024,files:1,fields:0}});
+  bb.on('file',(name,stream,info)=>{
+    if(name!=='audio'){stream.resume();return;}
+    audioMime=String(info.mimeType||'audio/webm').toLowerCase();
+    audioName=audioMime.includes('mp4')?'bharul-mic.m4a':audioMime.includes('ogg')?'bharul-mic.ogg':audioMime.includes('wav')?'bharul-mic.wav':'bharul-mic.webm';
+    const chunks=[]; stream.on('data',chunk=>chunks.push(chunk)); stream.on('limit',()=>{failed=true;}); stream.on('end',()=>{audio=Buffer.concat(chunks);});
+  });
+  bb.on('error',()=>{failed=true;});
+  bb.on('close',async()=>{
+    if(failed) return json(res,413,{error:'Audio chunk exceeded the 2 MB limit or could not be read.'});
+    if(!audio?.length) return json(res,400,{error:'No audio chunk was received.'});
+    if(!audioMime.startsWith('audio/')) return json(res,415,{error:'The browser supplied an unsupported audio format.'});
+    try {
+      const form=new FormData();
+      form.append('audio',new Blob([audio],{type:audioMime}),audioName);
+      form.append('model_id','eleven_multilingual_sts_v2');
+      const voiceId=process.env.ELEVENLABS_VOICE_ID;
+      if(!voiceId) return json(res,503,{error:'Set ELEVENLABS_VOICE_ID to the saved voice_id from your ElevenLabs Voice Library. A generated preview ID is not sufficient.'});
+      const upstream=await fetch('https://api.elevenlabs.io/v1/voice-changer/'+encodeURIComponent(voiceId)+'?output_format=mp3_44100_128&optimize_streaming_latency=3',{
+        method:'POST',headers:{'xi-api-key':apiKey},body:form,signal:AbortSignal.timeout(30000)
+      });
+      if(!upstream.ok) {
+        const detail=await upstream.text().catch(()=> '');
+        return json(res,502,{error:'ElevenLabs voice conversion failed ('+upstream.status+'). '+detail.slice(0,250)});
+      }
+      const converted=Buffer.from(await upstream.arrayBuffer());
+      if(!converted.length) return json(res,502,{error:'ElevenLabs returned an empty audio segment.'});
+      res.writeHead(200,{'content-type':'audio/mpeg','content-length':converted.length,'cache-control':'no-store','x-content-type-options':'nosniff'});
+      res.end(converted);
+    } catch(err) {
+      return json(res,502,{error:err.name==='TimeoutError'?'Voice conversion timed out. Try again.':'Could not reach ElevenLabs voice conversion.'});
+    }
+  });
+  req.pipe(bb);
+}
+
 const server=http.createServer(async(req,res)=>{
   if(await auth.handle(req,res))return;
   const pathnameForAuth=(()=>{try{return new URL(req.url,'https://bharul.invalid').pathname;}catch{return '';}})();
@@ -85,6 +133,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(req.method==='GET'&&req.url==='/health')return json(res,200,{ok:true,service:'bharul-signaling',aiImageEditing:!!process.env.OPENAI_API_KEY,mediaStorage:r2Ready?'cloudflare-r2':'not-configured'});
   if(req.method==='POST'&&req.url==='/ai/edit-image')return editImage(req,res);
+  if(req.method==='POST'&&req.url==='/voice/convert')return convertVoice(req,res);
   if(req.method==='POST'&&req.url==='/media/presign')return mediaPresign(req,res);
   if(req.method==='POST'&&req.url==='/media/share')return mediaShare(req,res);
   if(req.method==='GET'&&req.url==='/ice-config'){if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});return json(res,200,{iceServers},{'access-control-allow-origin':req.headers.origin,vary:'Origin'});}
