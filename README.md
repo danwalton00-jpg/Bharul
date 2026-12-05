@@ -63,3 +63,10 @@ Before the new login can work, configure these environment variables on the Rend
 In Google Cloud Console, configure the OAuth consent screen and create an OAuth client with application type **Web application**. Add the deployed Bharul origin under **Authorized JavaScript origins** (for example `https://bharul-call-server.onrender.com`) and the exact callback URL above under **Authorized redirect URIs**. Add the exact same callback URL to Render as `GOOGLE_REDIRECT_URI`.
 
 Generate a session secret locally with `openssl rand -base64 48`; paste the output directly into Render's secret environment variable field. Do not send credentials or secrets in ChatGPT. Save the Render environment changes and deploy the branch after reviewing/merging it. The health endpoint remains public for Render health checks; the website, APIs, media endpoints, and call signaling require the authorized session.
+
+
+## ElevenLabs voice conversion for calls
+
+Bharul can route call microphone audio through the ElevenLabs Voice Changer API before sending it to the other WebRTC participant. Set `ELEVENLABS_API_KEY` in the Render service Environment settings. The selected voice defaults to `T720RsqorTx4ZZWohrNN`; optionally set `ELEVENLABS_VOICE_ID` to a saved ElevenLabs voice ID. Never put the API key in browser JavaScript or commit it to GitHub.
+
+The call uses short microphone recording chunks (about 1.8 seconds) and the ElevenLabs `/v1/voice-changer/{voice_id}` endpoint. This is chunked conversion, not continuous low-latency streaming; expect pauses or delay depending on network and provider response time. The outgoing Web Audio path applies gain and a dynamics compressor to increase perceived loudness while reducing clipping. If the conversion service is unavailable, converted audio is not silently replaced with the raw microphone.
