@@ -103,7 +103,8 @@ async function convertVoice(req,res) {
       const form=new FormData();
       form.append('audio',new Blob([audio],{type:audioMime}),audioName);
       form.append('model_id','eleven_multilingual_sts_v2');
-      const voiceId=process.env.ELEVENLABS_VOICE_ID||'T720RsqorTx4ZZWohrNN';
+      const voiceId=process.env.ELEVENLABS_VOICE_ID;
+      if(!voiceId) return json(res,503,{error:'Set ELEVENLABS_VOICE_ID to the saved voice_id from your ElevenLabs Voice Library. A generated preview ID is not sufficient.'});
       const upstream=await fetch('https://api.elevenlabs.io/v1/voice-changer/'+encodeURIComponent(voiceId)+'?output_format=mp3_44100_128&optimize_streaming_latency=3',{
         method:'POST',headers:{'xi-api-key':apiKey},body:form,signal:AbortSignal.timeout(30000)
       });
