@@ -3,7 +3,7 @@ const {OAuth2Client}=require('google-auth-library');
 const {createHmac,randomBytes,timingSafeEqual}=require('node:crypto');
 const ALLOWED_EMAIL='danwalton00@gmail.com';
 const COOKIE='bharul_session', PENDING_COOKIE='bharul_pin_pending', STATE_COOKIE='bharul_oauth_state';
-const configured=()=>!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.SESSION_SECRET&&process.env.SESSION_SECRET.length>=32&&process.env.GOOGLE_REDIRECT_URI&&/^\d{6}$/.test(process.env.ADMIN_PIN||''));
+const configured=()=>!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.SESSION_SECRET&&process.env.SESSION_SECRET.length>=32&&process.env.GOOGLE_REDIRECT_URI&&/^\\d{6}$/.test(process.env.ADMIN_PIN||''));
 const redirectUri=()=>process.env.GOOGLE_REDIRECT_URI;
 function client(){return new OAuth2Client(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,redirectUri());}
 function cookie(req,name){const item=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='));if(!item)return '';try{return decodeURIComponent(item.slice(name.length+1));}catch{return '';}}
@@ -25,7 +25,7 @@ async function handle(req,res){
  if(url.pathname==='/auth/google'&&req.method==='GET'){
   if(!configured()){res.writeHead(503,{'content-type':'text/plain'});return res.end('Owner setup is incomplete. Configure Google sign-in, SESSION_SECRET, and ADMIN_PIN in Render.');}
   const state=randomBytes(24).toString('base64url');setCookie(res,STATE_COOKIE,state,600);
-  const target=client().generateAuthUrl({scope:['openid','email','profile'],state,prompt:'select_account'});
+  const target=client().generateAuthUrl({scope:['openid','email','profile'],state,login_hint:ALLOWED_EMAIL});
   res.writeHead(302,{Location:target,'Cache-Control':'no-store'});return res.end();
  }
  if(url.pathname==='/auth/callback'&&req.method==='GET'){
@@ -51,7 +51,7 @@ async function handle(req,res){
   req.on('end',()=>{
    let data={};try{data=JSON.parse(body||'{}');}catch{}
    const pin=String(data.pin||'');
-   if(!/^\d{6}$/.test(pin)||!safeEqual(pin,process.env.ADMIN_PIN)){
+   if(!/^\\d{6}$/.test(pin)||!safeEqual(pin,process.env.ADMIN_PIN)){
     entry.count++;if(entry.count>=5){entry.until=now+10*60*1000;entry.count=0;}attempts.set(ip,entry);
     res.writeHead(401,{'content-type':'application/json','cache-control':'no-store'});return res.end(JSON.stringify({error:'Incorrect 6-digit PIN.'}));
    }
