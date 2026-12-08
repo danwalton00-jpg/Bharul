@@ -4,7 +4,9 @@ const pinStep=document.getElementById('pinStep');
 fetch('/auth/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
  if(s.signedIn){location.replace('/');return;}
  if(!s.configured){notice.textContent='Owner setup is incomplete. The owner must configure ADMIN_PIN and the existing Google sign-in settings in Render.';return;}
- if(s.pinRequired){googleStep.hidden=true;pinStep.hidden=false;document.getElementById('pin').focus();}
+ if(s.pinRequired){googleStep.hidden=true;pinStep.hidden=false;document.getElementById('pin').focus();return;}
+ // Start Google OAuth automatically; the server supplies login_hint for the owner account.
+ location.replace('/auth/google');
 }).catch(()=>{notice.textContent='Could not check private access. Please reload.';});
 document.getElementById('pinForm').addEventListener('submit',async e=>{
  e.preventDefault();const pin=document.getElementById('pin').value;
