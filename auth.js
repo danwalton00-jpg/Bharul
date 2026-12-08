@@ -1,7 +1,6 @@
 'use strict';
 const {OAuth2Client}=require('google-auth-library');
 const {createHmac,randomBytes,timingSafeEqual}=require('node:crypto');
-const ALLOWED_EMAIL='danwalton00@gmail.com';
 const COOKIE='bharul_session', STATE_COOKIE='bharul_oauth_state';
 const configured=()=>!!(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET&&process.env.SESSION_SECRET&&process.env.SESSION_SECRET.length>=32&&process.env.GOOGLE_REDIRECT_URI);
 const redirectUri=()=>process.env.GOOGLE_REDIRECT_URI;
@@ -10,7 +9,7 @@ function cookie(req,name){const item=(req.headers.cookie||'').split(';').map(x=>
 function sign(value){return createHmac('sha256',process.env.SESSION_SECRET).update(value).digest('base64url');}
 function safeEqual(a,b){const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&timingSafeEqual(x,y);}
 function readSigned(req,name){if(!process.env.SESSION_SECRET)return null;const raw=cookie(req,name),dot=raw.lastIndexOf('.');if(dot<1)return null;const payload=raw.slice(0,dot),sig=raw.slice(dot+1);if(!safeEqual(sig,sign(payload)))return null;try{const value=JSON.parse(Buffer.from(payload,'base64url').toString());return value.exp>Date.now()?value:null;}catch{return null;}}
-function session(req){if(!configured())return false;const s=readSigned(req,COOKIE);return !!s&&s.email===ALLOWED_EMAIL&&s.stage==='verified';}
+function session(req){if(!configured())return false;const s=readSigned(req,COOKIE);return !!s&&typeof s.email==='string'&&s.email.length>0&&s.stage==='verified';}
 function setCookie(res,name,value,maxAge){res.setHeader('Set-Cookie',name+'='+encodeURIComponent(value)+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+maxAge);}
 function signedCookie(res,name,data,maxAge){const payload=Buffer.from(JSON.stringify(data)).toString('base64url');setCookie(res,name,payload+'.'+sign(payload),maxAge);}
 async function handle(req,res){
@@ -22,7 +21,7 @@ async function handle(req,res){
  if(url.pathname==='/auth/google'&&req.method==='GET'){
   if(!configured()){res.writeHead(503,{'content-type':'text/plain'});return res.end('Owner setup is incomplete. Configure Google sign-in and SESSION_SECRET in Render.');}
   const state=randomBytes(24).toString('base64url');setCookie(res,STATE_COOKIE,state,600);
-  const target=client().generateAuthUrl({scope:['openid','email','profile'],state,login_hint:ALLOWED_EMAIL});
+  const target=client().generateAuthUrl({scope:['openid','email','profile'],state});
   res.writeHead(302,{Location:target,'Cache-Control':'no-store'});return res.end();
  }
  if(url.pathname==='/auth/callback'&&req.method==='GET'){
@@ -33,8 +32,8 @@ async function handle(req,res){
    const {tokens}=await client().getToken(url.searchParams.get('code')||'');
    const ticket=await client().verifyIdToken({idToken:tokens.id_token,audience:process.env.GOOGLE_CLIENT_ID});
    const p=ticket.getPayload();
-   if(!p||!p.email||p.email.toLowerCase()!==ALLOWED_EMAIL||p.email_verified!==true){res.writeHead(403,{'content-type':'text/html; charset=utf-8'});return res.end('<h1>Access denied</h1><p>This Google account is not authorized for Bharul.</p>');}
-   signedCookie(res,COOKIE,{email:ALLOWED_EMAIL,exp:Date.now()+12*60*60*1000,stage:'verified'},12*60*60);
+   if(!p||!p.email||p.email_verified!==true){res.writeHead(403,{'content-type':'text/html; charset=utf-8'});return res.end('<h1>Access denied</h1><p>This Google account is not authorized for Bharul.</p>');}
+   signedCookie(res,COOKIE,{email:p.email.toLowerCase(),exp:Date.now()+12*60*60*1000,stage:'verified'},12*60*60);
    res.writeHead(302,{Location:'/','Cache-Control':'no-store'});return res.end();
   }catch(e){res.writeHead(400,{'content-type':'text/plain'});return res.end('Sign-in could not be completed. Please try again.');}
  }
