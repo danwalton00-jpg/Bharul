@@ -285,7 +285,7 @@
     call.pc=new RTCPeerConnection({iceServers:config.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});
     call.pendingIce=[];
     call.pc.onicecandidate=e=>{if(e.candidate && call.ws?.readyState===WebSocket.OPEN)callSend({type:'ice-candidate',candidate:e.candidate.toJSON()});};
-    call.pc.ontrack=e=>{const remote=$('remoteCallVideo');if(e.streams[0])remote.srcObject=e.streams[0];callStatus('Connected · live media received');callBadge('Connected','good');};
+    call.pc.ontrack=e=>{const remote=$('remoteCallVideo'),remoteAudio=$('remoteCallAudio');if(e.streams[0]){remote.srcObject=e.streams[0];remote.muted=true;remoteAudio.srcObject=e.streams[0];remoteAudio.play().catch(()=>callStatus('Tap Speaker 🔊 to start call audio.'));}callStatus('Connected · live media received');callBadge('Connected','good');};
     call.pc.onconnectionstatechange=()=>{
       const state=call.pc?.connectionState;
       if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');startCallDuration();}
@@ -346,7 +346,7 @@
       call.ws.addEventListener('message',async event=>{try{await handleCallSignal(JSON.parse(event.data));}catch(err){console.error(err);callStatus('Call setup error: '+err.message);callBadge('Error','bad');}});
       call.ws.addEventListener('close',()=>{if(call.pc)callStatus('Signaling connection closed.');});
       callSend({type:'join',room});
-      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;$('miaVoiceEnabled').disabled=true;
+      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('toggleCallSpeaker').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;$('miaVoiceEnabled').disabled=true;
       $('toggleCallMic').textContent='Mute microphone';$('toggleCallCamera').textContent='Turn camera off';
       const invite=new URL(location.href);invite.searchParams.set('room',room);history.replaceState(null,'',invite.href);
       callStatus('Room created · share the invite link');callBadge('Waiting');
@@ -362,7 +362,7 @@
     if(call.local){call.local.getTracks().forEach(track=>track.stop());call.local=null;}
     await stopMiaCallAudio();
     $('localCallVideo').srcObject=null;$('remoteCallVideo').srcObject=null;
-    $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;
+    $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('toggleCallSpeaker').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;$('remoteCallAudio').pause();$('remoteCallAudio').srcObject=null;
     $('startCall').disabled=false;$('miaVoiceEnabled').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
     callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. ElevenLabs voice conversion is optional and experimental.';
     callStatus('Not in a call');callBadge('Ready');
@@ -376,6 +376,20 @@
   $('toggleCallCamera').addEventListener('click',()=>{
     if(!call.local)return;call.cameraOff=!call.cameraOff;call.local.getVideoTracks().forEach(t=>t.enabled=!call.cameraOff);
     $('toggleCallCamera').textContent=call.cameraOff?'Turn camera on':'Turn camera off';
+  });
+  $('toggleCallSpeaker').addEventListener('click',async()=>{
+    const output=$('remoteCallAudio');
+    if(!output.srcObject){callStatus('Speaker audio is available when the other person joins.');return;}
+    try{await output.play();}catch{callStatus('Tap again to allow call audio playback.');return;}
+    if(typeof output.setSinkId==='function'){
+      try{await output.setSinkId('default');callStatus('Call audio is using your browser’s selected output. Choose the loudspeaker in your device audio settings if needed.');}
+      catch(err){callStatus('Could not change audio output: '+(err.message||'Use your device audio settings.'));}
+    }else if(browserInfo().isIOS){
+      callStatus('iPhone Safari cannot switch speaker routing from a webpage. Open Control Center, touch and hold the audio card, then choose iPhone Speaker.');
+      toast('Choose iPhone Speaker in Control Center');
+    }else{
+      callStatus('Your browser cannot select an audio output. Use your device’s sound output controls to choose the speaker.');
+    }
   });
   $('copyCallLink').addEventListener('click',async()=>{
     const invite=new URL(location.href);invite.searchParams.set('room',call.room);
