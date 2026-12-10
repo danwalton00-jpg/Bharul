@@ -204,7 +204,7 @@
   updateCameraUI(false); runChecks();
 
   // Real one-to-one WebRTC calling, using the existing /signal WebSocket and /ice-config endpoint.
-  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0 };
+  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0, miaVoiceEnabled:false, miaStopRequested:false, miaRecorder:null, miaAbortController:null, miaLoopPromise:null, miaNextStart:0, miaDirectConnected:false, miaConvertedOnce:false };
   let miaPreviewStream=null,miaPreviewContext=null,miaPreviewFrame=0;
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   function miaStatus(message,badge='Standby',kind='neutral'){$('miaVoiceMessage').textContent=message;$('miaVoiceBadge').textContent=badge;$('miaVoiceBadge').className='status '+kind;}
@@ -225,13 +225,45 @@
     catch(err){miaStatus(err.message||'Microphone permission failed. Check Safari website settings.','Mic error','bad');}
   }
   $('miaPreviewButton').addEventListener('click',startMiaPreview);$('miaStopPreviewButton').addEventListener('click',stopMiaPreview);
+  function chooseMiaRecorderMime(){if(!window.MediaRecorder)return '';const choices=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];return choices.find(type=>MediaRecorder.isTypeSupported?.(type))||'';}
+  function captureMiaAudioClip(track){
+    return new Promise((resolve,reject)=>{let recorder;try{const mimeType=chooseMiaRecorderMime();recorder=new MediaRecorder(new MediaStream([track]),mimeType?{mimeType}:undefined);}catch(err){reject(err);return;}
+      const chunks=[];call.miaRecorder=recorder;recorder.addEventListener('dataavailable',event=>{if(event.data?.size)chunks.push(event.data);});
+      recorder.addEventListener('error',()=>{call.miaRecorder=null;reject(new Error('Safari could not record a short microphone clip.'));},{once:true});
+      recorder.addEventListener('stop',()=>{call.miaRecorder=null;resolve(new Blob(chunks,{type:recorder.mimeType||mimeType||'audio/mp4'}));},{once:true});
+      recorder.start();setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();},1900);
+    });
+  }
+  async function runMiaVoiceConversion(input){
+    while(call.miaVoiceEnabled&&!call.miaStopRequested){
+      const clip=await captureMiaAudioClip(input);if(call.miaStopRequested)break;if(!clip.size)continue;
+      const form=new FormData();form.append('audio',clip,'mia-microphone-clip');const controller=new AbortController();call.miaAbortController=controller;
+      const response=await fetch('/voice/convert',{method:'POST',body:form,cache:'no-store',signal:controller.signal});call.miaAbortController=null;
+      if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||('Voice conversion failed ('+response.status+').'));}
+      const bytes=await response.arrayBuffer();if(call.miaStopRequested)break;const decoded=await call.audioContext.decodeAudioData(bytes.slice(0));if(call.miaStopRequested)break;
+      const source=call.audioContext.createBufferSource();source.buffer=decoded;source.connect(call.audioDestination);
+      const startAt=Math.max(call.audioContext.currentTime+0.04,call.miaNextStart||0);source.start(startAt);call.miaNextStart=startAt+decoded.duration;
+      if(!call.miaConvertedOnce){call.miaConvertedOnce=true;$('miaMicState').textContent='ElevenLabs active';$('miaHeygenState').textContent='Not used';$('miaRtcState').textContent='Converted audio';miaStatus('Your microphone is being converted with your saved ElevenLabs voice. Short segments may cause pauses or delay.','Mia Voice active','good');callVoice.textContent='Voice path: microphone → ElevenLabs voice conversion → encrypted WebRTC. Experimental mode; short audio segments may pause.';}
+    }
+  }
   async function createMiaCallAudioTrack(){
     const input=call.local?.getAudioTracks()[0];if(!input)throw new Error('No Safari microphone track was supplied.');
-    if(!AudioContextClass){$('miaMicState').textContent='Direct mic';$('miaRtcState').textContent='Original track';miaStatus('Web Audio is unavailable; using the original microphone track.','Direct audio');return input;}
-    call.audioContext=new AudioContextClass();await call.audioContext.resume();call.audioSource=call.audioContext.createMediaStreamSource(new MediaStream([input]));call.audioAnalyser=call.audioContext.createAnalyser();call.audioAnalyser.fftSize=512;call.audioDestination=call.audioContext.createMediaStreamDestination();call.audioSource.connect(call.audioAnalyser);call.audioSource.connect(call.audioDestination);call.audioOutputTrack=call.audioDestination.stream.getAudioTracks()[0];$('miaMicState').textContent='Active';$('miaRtcState').textContent='Track ready';$('miaHeygenState').textContent='Not connected';miaStatus('Live microphone routed through Safari Web Audio into Bharul WebRTC. HeyGen live voice conversion is not connected; no synthetic voice is being claimed.','Audio ready','good');meterLoop(call.audioAnalyser,false);return call.audioOutputTrack;
+    if(!AudioContextClass){$('miaMicState').textContent='Direct mic';$('miaRtcState').textContent='Original track';miaStatus('Web Audio is unavailable; using your original microphone.','Direct audio');return input;}
+    call.audioContext=new AudioContextClass();await call.audioContext.resume();call.audioSource=call.audioContext.createMediaStreamSource(new MediaStream([input]));
+    call.audioAnalyser=call.audioContext.createAnalyser();call.audioAnalyser.fftSize=512;call.audioDestination=call.audioContext.createMediaStreamDestination();call.audioSource.connect(call.audioAnalyser);
+    call.audioOutputTrack=call.audioDestination.stream.getAudioTracks()[0];
+    if($('miaVoiceEnabled').checked&&window.MediaRecorder&&MediaRecorder.isTypeSupported){
+      call.miaVoiceEnabled=true;call.miaStopRequested=false;call.miaConvertedOnce=false;call.miaNextStart=0;$('miaMicState').textContent='Starting conversion';$('miaRtcState').textContent='Waiting for converted audio';$('miaHeygenState').textContent='Not used';
+      miaStatus('Starting your ElevenLabs voice. Initial audio may take several seconds; this experimental mode converts short clips.','Starting Mia Voice');callVoice.textContent='Voice path: microphone → ElevenLabs conversion → encrypted WebRTC. Experimental mode may add delay and pauses.';
+      call.miaLoopPromise=runMiaVoiceConversion(input).catch(err=>{if(call.miaStopRequested)return;console.warn('Mia voice conversion failed; switching to original microphone.',err);call.miaVoiceEnabled=false;$('miaVoiceEnabled').checked=false;if(!call.miaDirectConnected){call.audioSource.connect(call.audioDestination);call.miaDirectConnected=true;}$('miaMicState').textContent='Original mic fallback';$('miaRtcState').textContent='Direct audio';$('miaHeygenState').textContent='Not used';miaStatus('ElevenLabs conversion stopped: '+err.message+' Your original microphone is now being sent instead.','Using original mic','bad');callVoice.textContent='Voice path: original microphone → encrypted WebRTC. ElevenLabs conversion failed and was bypassed.';});
+    }else{call.audioSource.connect(call.audioDestination);call.miaDirectConnected=true;$('miaMicState').textContent='Active';$('miaRtcState').textContent='Track ready';$('miaHeygenState').textContent='Not used';miaStatus('Original microphone routed through Safari Web Audio into Bharul WebRTC. Enable Mia Voice before starting the call to use ElevenLabs conversion.','Direct audio','good');callVoice.textContent='Voice path: original Safari microphone → encrypted WebRTC audio. ElevenLabs conversion is off.';}
+    meterLoop(call.audioAnalyser,false);return call.audioOutputTrack;
   }
   async function stopMiaCallAudio(){
-    if(call.meterFrame)cancelAnimationFrame(call.meterFrame);call.meterFrame=0;if(call.audioOutputTrack){call.audioOutputTrack.stop();call.audioOutputTrack=null;}if(call.audioContext){await call.audioContext.close().catch(()=>{});call.audioContext=null;}call.audioSource=null;call.audioAnalyser=null;call.audioDestination=null;$('miaMeterBar').style.width='0%';$('miaMicState').textContent='Not started';$('miaRtcState').textContent='Not connected';
+    call.miaStopRequested=true;call.miaVoiceEnabled=false;if(call.miaRecorder&&call.miaRecorder.state!=='inactive'){try{call.miaRecorder.stop();}catch{}}if(call.miaAbortController)call.miaAbortController.abort();
+    if(call.miaLoopPromise)await call.miaLoopPromise.catch(()=>{});call.miaLoopPromise=null;call.miaRecorder=null;call.miaAbortController=null;
+    if(call.meterFrame)cancelAnimationFrame(call.meterFrame);call.meterFrame=0;if(call.audioOutputTrack){call.audioOutputTrack.stop();call.audioOutputTrack=null;}if(call.audioContext){await call.audioContext.close().catch(()=>{});call.audioContext=null;}
+    call.audioSource=null;call.audioAnalyser=null;call.audioDestination=null;call.miaDirectConnected=false;$('miaMeterBar').style.width='0%';$('miaMicState').textContent='Not started';$('miaRtcState').textContent='Not connected';
   }
   const callTimer=document.createElement('span'); callTimer.id='callDuration'; callTimer.className='record-status'; callTimer.textContent='00:00'; callTimer.setAttribute('aria-label','Call duration');
   const callVoice=document.createElement('p'); callVoice.id='callVoiceStatus'; callVoice.className='microcopy'; callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
@@ -314,7 +346,7 @@
       call.ws.addEventListener('message',async event=>{try{await handleCallSignal(JSON.parse(event.data));}catch(err){console.error(err);callStatus('Call setup error: '+err.message);callBadge('Error','bad');}});
       call.ws.addEventListener('close',()=>{if(call.pc)callStatus('Signaling connection closed.');});
       callSend({type:'join',room});
-      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;
+      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;$('miaVoiceEnabled').disabled=true;
       $('toggleCallMic').textContent='Mute microphone';$('toggleCallCamera').textContent='Turn camera off';
       const invite=new URL(location.href);invite.searchParams.set('room',room);history.replaceState(null,'',invite.href);
       callStatus('Room created · share the invite link');callBadge('Waiting');
@@ -331,8 +363,8 @@
     await stopMiaCallAudio();
     $('localCallVideo').srcObject=null;$('remoteCallVideo').srcObject=null;
     $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;
-    $('startCall').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
-    callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
+    $('startCall').disabled=false;$('miaVoiceEnabled').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
+    callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. ElevenLabs voice conversion is optional and experimental.';
     callStatus('Not in a call');callBadge('Ready');
   }
   $('startCall').addEventListener('click',startCall);
