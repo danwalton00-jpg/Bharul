@@ -72,8 +72,9 @@
       <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
         <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
         <div class="mia-meter"><span id="miaMeterBar"></span></div>
-        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>HeyGen Mia voice</small><b id="miaHeygenState">Not connected</b></div></div>
-        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Mia Voice routes live microphone audio through Safari Web Audio into Bharul WebRTC. This initial build is transparent pass-through, not HeyGen voice conversion.</p>
+        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>Voice provider</small><b id="miaHeygenState">ElevenLabs</b></div></div>
+        <label class="mia-toggle"><input id="miaVoiceEnabled" type="checkbox"><span><b>Use my Mia Voice in this call</b><small>Uses your saved ElevenLabs voice. Experimental short-clip conversion may add delay or pauses.</small></span></label>
+        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Off by default: calls use your original microphone. Turn on Mia Voice before starting a call to use your saved ElevenLabs voice. If conversion fails, Bharul falls back to your original microphone.</p>
         <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button></div>
       </section>
       <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay playsinline></video><span>Other person</span></div></div>
