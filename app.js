@@ -339,6 +339,7 @@
   async function handleCallSignal(message) {
     if(message.type==='joined'){callStatus(message.participants===2?'Peer is in the room · connecting…':'Room ready · waiting for the other person');callBadge('Waiting');return;}
     if(message.type==='peer-joined'){
+      if(document.body.classList.contains('receiver-mode')){callStatus('Caller is ready · waiting for secure connection…');callBadge('Connecting');return;}
       callStatus('Other person joined · creating secure connection…');
       const offer=await call.pc.createOffer();await call.pc.setLocalDescription(offer);callSend({type:'offer',description:call.pc.localDescription});return;
     }
@@ -385,7 +386,7 @@
       $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('toggleCallSpeaker').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;$('miaVoiceEnabled').disabled=true;
       $('toggleCallMic').textContent='Mute microphone';$('toggleCallCamera').textContent='Turn camera off';
       const invite=new URL(location.href);invite.searchParams.set('room',room);history.replaceState(null,'',invite.href);
-      callStatus('Room created · share the invite link');callBadge('Waiting');
+      callStatus(document.body.classList.contains('receiver-mode')?'Joined call room · waiting for caller…':'Calling… send the receiver link now.');callBadge('Waiting');
     }catch(err){
       callStatus(err.message||'Could not start call');callBadge('Not connected','bad');toast(err.message||'Could not start call');
       await endCall(false);
@@ -412,7 +413,7 @@
     startCall().then(()=>{if($('endCall').disabled){$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}else{$('standbyIncoming').querySelector('p').textContent='Connecting to caller…';}});
   });
   $('endCall').addEventListener('click',()=>endCall(true));
-  $('receiverLiveEnd')?.addEventListener('click',()=>{if($('receiverLiveEnd').textContent==='Close'){endCall(false);return;}endCall(true);});
+  $('receiverLiveEnd')?.addEventListener('click',async()=>{if($('receiverLiveEnd').textContent==='Close'){endCall(false);return;}await endCall(true);$('receiverLiveScreen').hidden=false;$('receiverLiveTitle').textContent='Call ended';$('receiverLiveStatus').textContent='This call has ended.';$('receiverLiveDuration').textContent='00:00';$('receiverLiveEnd').textContent='Close';});
   $('toggleCallMic').addEventListener('click',()=>{
     if(!call.local)return;call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);if(call.audioOutputTrack)call.audioOutputTrack.enabled=!call.muted;
     $('toggleCallMic').textContent=call.muted?'Unmute microphone':'Mute microphone';
@@ -451,7 +452,9 @@
     const callHeading=$('standbyIncoming').querySelector('b');if(callHeading)callHeading.textContent='Bharul · +1 229 809 1931';
   }
   if(initialRoom && /^[a-zA-Z0-9_-]{6,40}$/.test(initialRoom))$('callRoom').value=initialRoom;
-  else if(location.pathname!==standbyCallerPath)$('callRoom').value=standbyRoomCode;
+  else if(location.pathname!==standbyCallerPath){$('callRoom').value=standbyRoomCode;document.body.classList.add('caller-call-mode');}
+  const receiverDisplay=new URL(standbyCallerPath,location.origin).href;
+  const receiverLinkDisplay=$('receiverLinkDisplay');if(receiverLinkDisplay)receiverLinkDisplay.textContent=receiverDisplay;
   window.addEventListener('pagehide',()=>{if(call.local)call.local.getTracks().forEach(track=>track.stop());if(call.pc)call.pc.close();if(call.ws)call.ws.close();});
 
 })();
