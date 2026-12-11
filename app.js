@@ -2,7 +2,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const camera = $('camera'), photo = $('photoPreview'), video = $('videoPreview'), audio = $('audioPreview');
-  let stream = null, facing = 'user', files = [], activeUrl = null, selectedFile = null, recorder = null, recordingChunks = [], recordingUrl = null, aiResultUrl = null;
+  let stream = null, facing = 'user', files = [], activeUrl = null, selectedFile = null, recorder = null, recordingChunks = [], recordingUrl = null, photoUrl = null, aiResultUrl = null;
   const setStatus = (id, value) => { $(id).textContent = value; };
   const dot = (id, state='') => { $(id).className = `check-dot ${state}`; };
   const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
@@ -18,7 +18,7 @@
   function diagnose(title, message) { const box=$('diagnosis'); box.replaceChildren(); const b=document.createElement('b'); b.textContent=title; const p=document.createElement('p'); p.textContent=message; box.append(b,p); }
   function updateCameraUI(on) {
     $('cameraBadge').textContent=on?'Camera active':'Camera off'; $('cameraBadge').className='status '+(on?'good':'neutral');
-    $('startCamera').disabled=on; $('switchCamera').disabled=!on; $('stopCamera').disabled=!on; $('startRecording').disabled=!on || typeof MediaRecorder!=='function' || !!recorder;
+    $('startCamera').disabled=on; $('switchCamera').disabled=!on; $('capturePhoto').disabled=!on; $('stopCamera').disabled=!on; $('startRecording').disabled=!on || typeof MediaRecorder!=='function' || !!recorder;
     camera.style.display=on?'block':'none'; $('emptyState').classList.toggle('hidden',on||!!activeUrl);
     $('stageLabel').textContent=on?'Live camera is running':(activeUrl?'Personal media selected':'Ready when you are');
   }
@@ -46,6 +46,45 @@
   $('startCamera').addEventListener('click',startCamera);
   $('stopCamera').addEventListener('click',()=>stopCamera());
   $('switchCamera').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
+
+  async function capturePhoto() {
+    if (!stream || !camera.videoWidth || !camera.videoHeight) {
+      toast('Start the live camera and wait for the preview first');
+      return;
+    }
+    try {
+      const canvas=document.createElement('canvas');
+      canvas.width=camera.videoWidth;
+      canvas.height=camera.videoHeight;
+      const context=canvas.getContext('2d');
+      if(!context) throw new Error('Photo capture is unavailable in this browser.');
+      context.drawImage(camera,0,0,canvas.width,canvas.height);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Could not capture the photo.')),'image/jpeg',0.94));
+      const file=new File([blob],`bharul-photo-${new Date().toISOString().replace(/[:.]/g,'-')}.jpg`,{type:'image/jpeg'});
+      if(photoUrl) URL.revokeObjectURL(photoUrl);
+      photoUrl=URL.createObjectURL(blob);
+      photo.src=photoUrl;
+      photo.classList.add('visible');
+      $('mediaLayer').classList.remove('hidden');
+      $('emptyState').classList.add('hidden');
+      selectedFile=file;
+      $('uploadMedia').disabled=false;
+      $('hideMedia').disabled=false;
+      const save=$('downloadPhoto');
+      save.href=photoUrl;
+      save.download=file.name;
+      save.classList.remove('hidden');
+      $('photoStatus').textContent=`Photo captured · ${canvas.width} × ${canvas.height}`;
+      $('stageLabel').textContent='Photo captured from live camera';
+      setStatus('mediaValue','Photo captured');
+      diagnose('Photo captured','Your picture is saved temporarily in this page. Tap Save photo to download it, or Upload selected media if Cloudflare R2 is configured.');
+      toast('Photo captured — ready to save');
+    } catch(err) {
+      $('photoStatus').textContent='Photo capture failed';
+      toast(err.message||'Could not capture photo');
+    }
+  }
+  $('capturePhoto').addEventListener('click',capturePhoto);
 
   function chooseRecorderMime() {
     if (!window.MediaRecorder) return '';
@@ -196,7 +235,7 @@
   }
   $('runChecks').addEventListener('click',runChecks);
   $('openSite').addEventListener('click',()=>{let value=$('siteUrl').value.trim();if(!value){toast('Enter a website address first');return;}if(!/^https?:\/\//i.test(value))value='https://'+value;try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error();window.open(u.href,'_blank','noopener,noreferrer');}catch{toast('Enter a valid website address');}});
-  window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(activeUrl)URL.revokeObjectURL(activeUrl);if(aiResultUrl)URL.revokeObjectURL(aiResultUrl);if(recordingUrl)URL.revokeObjectURL(recordingUrl);if(recorder&&recorder.state!=='inactive')recorder.stop();});
+  window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());if(activeUrl)URL.revokeObjectURL(activeUrl);if(aiResultUrl)URL.revokeObjectURL(aiResultUrl);if(recordingUrl)URL.revokeObjectURL(recordingUrl);if(photoUrl)URL.revokeObjectURL(photoUrl);if(recorder&&recorder.state!=='inactive')recorder.stop();});
   if(navigator.mediaDevices?.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>diagnose('Camera devices changed','A camera was connected or disconnected. Run diagnostics or restart the camera if needed.'));
   if('serviceWorker' in navigator && secure) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
   $('startRecording').disabled=typeof window.MediaRecorder!=='function';
