@@ -77,8 +77,8 @@
         <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button></div>
       </section>
       <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay playsinline></video><span>Other person</span></div></div>
-      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn danger" id="endCall" disabled>End call</button><span id="callStatus" role="status" aria-live="polite">Not in a call</span></div>
-      <p class="microcopy">Calls use the deployed Bharul signaling service and browser WebRTC. STUN is configured; a TURN relay is still needed for reliable connections on restrictive networks. Calls are not recorded by this feature.</p>
+      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker off</button><button class="btn danger" id="endCall" disabled>End call</button><span id="callStatus" role="status" aria-live="polite">Not in a call</span></div>
+      <p class="microcopy">Calls use the deployed Bharul signaling service and browser WebRTC. Use Speaker off/on to mute or restore received call audio. iPhone Safari controls the physical audio route automatically; this switch does not force the loudspeaker hardware. STUN is configured; a TURN relay is still needed for reliable connections on restrictive networks. Calls are not recorded by this feature.</p>
     </section>
     <footer><span>Bharul</span><span>Local preview · Cloud uploads use Cloudflare R2 when configured · Calls are peer-to-peer</span></footer>
   </main>
