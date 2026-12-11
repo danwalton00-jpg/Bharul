@@ -1,11 +1,6 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  // Capture the Mia test tap at document level so it still works if a later UI module fails to bind.
-  document.addEventListener('click', event => {
-    const button = event.target && event.target.closest ? event.target.closest('#miaPreviewButton') : null;
-    if (button) { event.preventDefault(); if (!button.disabled) startMiaPreview(); }
-  }, true);
   const camera = $('camera'), photo = $('photoPreview'), video = $('videoPreview'), audio = $('audioPreview');
   let stream = null, facing = 'user', files = [], activeUrl = null, selectedFile = null, recorder = null, recordingChunks = [], recordingUrl = null, photoUrl = null, aiResultUrl = null;
   const setStatus = (id, value) => { $(id).textContent = value; };
@@ -346,6 +341,12 @@
       audio.onended=()=>{if(miaPreviewStream)miaStatus('Mia Voice sample finished. Tap Test microphone to hear another sample.','Test complete','good');};
     }catch(err){if(err.name==='AbortError')return;$('miaPreviewButton').disabled=false;$('miaStopPreviewButton').disabled=true;console.warn('Mia Voice preview failed',err);miaStatus(err.message||'Mia Voice test failed. Check the ElevenLabs connection and try again.','Playback failed','bad');}
   }
+  $('miaPreviewButton').addEventListener('click', event => {
+    event.preventDefault();
+    if ($('miaPreviewButton').disabled) return;
+    miaStatus('Start button received. Requesting microphone permission…','Requesting mic','good');
+    startMiaPreview();
+  });
   $('miaStopPreviewButton').addEventListener('click',stopMiaPreview);$('miaPlayPreviewButton').addEventListener('click',async()=>{try{await $('miaPreviewAudio').play();$('miaPlayPreviewButton').hidden=true;$('miaMicState').textContent='Mia Voice playback';miaStatus('Mia Voice is playing through this iPhone.','Mia Voice playing','good');}catch(err){miaStatus('Playback was blocked by Safari. Check iPhone silent mode and volume, then tap Play Mia Voice again.','Playback blocked','bad');}});
   function chooseMiaRecorderMime(){if(!window.MediaRecorder)return '';const choices=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];return choices.find(type=>MediaRecorder.isTypeSupported?.(type))||'';}
   function captureMiaAudioClip(track){
