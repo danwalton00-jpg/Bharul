@@ -72,9 +72,16 @@
       <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
         <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
         <div class="mia-meter"><span id="miaMeterBar"></span></div>
-        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>HeyGen Mia voice</small><b id="miaHeygenState">Not connected</b></div></div>
-        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Mia Voice routes live microphone audio through Safari Web Audio into Bharul WebRTC. This initial build is transparent pass-through, not HeyGen voice conversion.</p>
+        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>ElevenLabs voice</small><b id="miaHeygenState">Configured voice</b></div></div>
+        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">ElevenLabs voice is available for generated speech. Bharul call microphone audio remains a direct live microphone stream; it is not silently replaced with synthetic audio.</p>
         <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button></div>
+        <div class="elevenlabs-box">
+          <label class="field-label" for="elevenText">Speak with your cloned ElevenLabs voice</label>
+          <textarea id="elevenText" rows="3" maxlength="2500" placeholder="Type something for your Bharul voice to say…"></textarea>
+          <div class="mia-actions"><button class="btn primary" id="elevenSpeakButton" type="button">Generate voice</button><button class="btn" id="elevenStopButton" type="button" disabled>Stop playback</button></div>
+          <audio id="elevenAudio" class="eleven-audio" controls playsinline></audio>
+          <p id="elevenStatus" class="microcopy" role="status" aria-live="polite">Voice ID ending WohrNN · Server-side ElevenLabs connection required.</p>
+        </div>
       </section>
       <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay playsinline></video><span>Other person</span></div></div>
       <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker off</button><button class="btn danger" id="endCall" disabled>End call</button><span id="callStatus" role="status" aria-live="polite">Not in a call</span></div>
