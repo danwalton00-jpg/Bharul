@@ -350,11 +350,26 @@
       if(!call.miaConvertedOnce){call.miaConvertedOnce=true;$('miaMicState').textContent='ElevenLabs active';$('miaHeygenState').textContent='Not used';$('miaRtcState').textContent='Converted audio';miaStatus('Your microphone is being converted with your saved ElevenLabs voice. Short segments may cause pauses or delay.','Mia Voice active','good');callVoice.textContent='Voice path: microphone → ElevenLabs voice conversion → encrypted WebRTC. Experimental mode; short audio segments may pause.';}
     }
   }
+
+  window.BharulCallAudioRouter={async connect(context,analyser,destination,config){const player=$('browserAudioPreview');if(!player||!config.url)throw new Error('Choose an audio file first.');player.pause();player.currentTime=0;player.loop=!!config.loop;if(!player.src)player.src=config.url;let source=player.__bharulSource;if(!source){source=context.createMediaElementSource(player);player.__bharulSource=source;}source.connect(analyser);source.connect(destination);await context.resume();await player.play();return source;}};
   async function createMiaCallAudioTrack(){
     const input=call.local?.getAudioTracks()[0];if(!input)throw new Error('No Safari microphone track was supplied.');
     if(!AudioContextClass){$('miaMicState').textContent='Direct mic';$('miaRtcState').textContent='Original track';miaStatus('Web Audio is unavailable; using your original microphone.','Direct audio');return input;}
-    call.audioContext=new AudioContextClass();await call.audioContext.resume();call.audioSource=call.audioContext.createMediaStreamSource(new MediaStream([input]));
-    call.audioAnalyser=call.audioContext.createAnalyser();call.audioAnalyser.fftSize=512;call.audioDestination=call.audioContext.createMediaStreamDestination();call.audioSource.connect(call.audioAnalyser);
+    call.audioContext=new AudioContextClass();await call.audioContext.resume();
+    call.audioAnalyser=call.audioContext.createAnalyser();call.audioAnalyser.fftSize=512;call.audioDestination=call.audioContext.createMediaStreamDestination();
+    const uploadedAudio=window.BharulCallAudio;
+    if(uploadedAudio?.enabled&&window.BharulCallAudioRouter){
+      try{
+        call.audioSource=await window.BharulCallAudioRouter.connect(call.audioContext,call.audioAnalyser,call.audioDestination,uploadedAudio);
+        call.audioOutputTrack=call.audioDestination.stream.getAudioTracks()[0];
+        call.audioSource.connect(call.audioAnalyser);
+        call.miaDirectConnected=false;$('miaMicState').textContent='Uploaded audio';$('miaRtcState').textContent='File audio live';$('miaHeygenState').textContent='Not used';
+        miaStatus('Uploaded audio file is being sent as the audio source for this Bharul call.','File audio active','good');
+        callVoice.textContent='Voice path: selected audio file → Web Audio → encrypted WebRTC. The iPhone microphone is not sent.';
+        meterLoop(call.audioAnalyser,false);return call.audioOutputTrack;
+      }catch(err){console.warn('Uploaded audio source failed; falling back to iPhone microphone.',err);miaStatus('Uploaded audio could not start ('+err.message+'). Using the iPhone microphone instead.','Microphone fallback','bad');}
+    }
+    call.audioSource=call.audioContext.createMediaStreamSource(new MediaStream([input]));call.audioSource.connect(call.audioAnalyser);
     call.audioOutputTrack=call.audioDestination.stream.getAudioTracks()[0];
     if($('miaVoiceEnabled').checked&&window.MediaRecorder&&MediaRecorder.isTypeSupported){
       call.miaVoiceEnabled=true;call.miaStopRequested=false;call.miaConvertedOnce=false;call.miaNextStart=0;$('miaMicState').textContent='Starting conversion';$('miaRtcState').textContent='Waiting for converted audio';$('miaHeygenState').textContent='Not used';
