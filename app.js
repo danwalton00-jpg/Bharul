@@ -371,7 +371,8 @@
       callVoice.textContent='Microphone ready · '+(call.local.getAudioTracks()[0].getSettings?.().deviceId?'selected device':'Safari default input')+' → WebRTC. No voice conversion is being applied.';
       $('localCallVideo').srcObject=call.local;
       await preparePeerConnection();
-      const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal';
+      const receiverAccess=location.pathname==='/Join-call-with/+12298091931'||location.pathname==='/Join-call-with/+12298091931/';
+      const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/signal'+(receiverAccess?'?receiver=1':'');
       call.ws=new WebSocket(wsUrl);
       await new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(new Error('Signaling server did not respond. Try again.')),10000);
@@ -405,8 +406,10 @@
   $('startCall').addEventListener('click',startCall);
   $('pickupStandbyCall')?.addEventListener('click',()=>{
     $('callRoom').value=standbyRoomCode;
-    callStatus('Joining standby caller line…');
-    startCall();
+    $('pickupStandbyCall').disabled=true;
+    $('pickupStandbyCall').textContent='Connecting…';
+    callStatus('Answering call · requesting microphone and camera permission…');
+    startCall().then(()=>{if($('endCall').disabled){$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}});
   });
   $('endCall').addEventListener('click',()=>endCall(true));
   $('toggleCallMic').addEventListener('click',()=>{
@@ -439,10 +442,12 @@
   const initialRoom=new URLSearchParams(location.search).get('room');
   const standbyRoomCode='caller-12298091931';
   const standbyCallerPath='/Join-call-with/+12298091931';
-  if(location.pathname===standbyCallerPath){
+  if(location.pathname===standbyCallerPath||location.pathname===standbyCallerPath+'/'){
+    document.body.classList.add('receiver-mode');
     $('standbyIncoming').hidden=false;
     $('callRoom').value='caller-12298091931';
-    document.title='Incoming call · +1 229 809 1931 | Bharul';
+    document.title='Bharul call · +1 229 809 1931';
+    const callHeading=$('standbyIncoming').querySelector('b');if(callHeading)callHeading.textContent='Bharul · +1 229 809 1931';
   }
   if(initialRoom && /^[a-zA-Z0-9_-]{6,40}$/.test(initialRoom))$('callRoom').value=initialRoom;
   else if(location.pathname!==standbyCallerPath)$('callRoom').value=standbyRoomCode;
