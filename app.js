@@ -403,6 +403,11 @@
     callStatus('Not in a call');callBadge('Ready');
   }
   $('startCall').addEventListener('click',startCall);
+  $('pickupStandbyCall')?.addEventListener('click',()=>{
+    $('callRoom').value='caller-12298091931';
+    callStatus('Joining standby caller line…');
+    startCall();
+  });
   $('endCall').addEventListener('click',()=>endCall(true));
   $('toggleCallMic').addEventListener('click',()=>{
     if(!call.local)return;call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);if(call.audioOutputTrack)call.audioOutputTrack.enabled=!call.muted;
@@ -432,6 +437,12 @@
     catch{callStatus('Copy unavailable. Share this page URL with room code: '+call.room);}
   });
   const initialRoom=new URLSearchParams(location.search).get('room');
+  const standbyCallerPath='/Caller+12298091931/pick-call-and-answer/';
+  if(location.pathname===standbyCallerPath){
+    $('standbyIncoming').hidden=false;
+    $('callRoom').value='caller-12298091931';
+    document.title='Incoming call · +1 229 809 1931 | Bharul';
+  }
   if(initialRoom && /^[a-zA-Z0-9_-]{6,40}$/.test(initialRoom))$('callRoom').value=initialRoom;
   window.addEventListener('pagehide',()=>{if(call.local)call.local.getTracks().forEach(track=>track.stop());if(call.pc)call.pc.close();if(call.ws)call.ws.close();});
 
