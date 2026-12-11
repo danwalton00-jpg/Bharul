@@ -347,6 +347,7 @@
     miaStatus('Start button received. Requesting microphone permission…','Requesting mic','good');
     startMiaPreview();
   });
+  window.BharulStartMiaVoiceTest = startMiaPreview;
   $('miaStopPreviewButton').addEventListener('click',stopMiaPreview);$('miaPlayPreviewButton').addEventListener('click',async()=>{try{await $('miaPreviewAudio').play();$('miaPlayPreviewButton').hidden=true;$('miaMicState').textContent='Mia Voice playback';miaStatus('Mia Voice is playing through this iPhone.','Mia Voice playing','good');}catch(err){miaStatus('Playback was blocked by Safari. Check iPhone silent mode and volume, then tap Play Mia Voice again.','Playback blocked','bad');}});
   function chooseMiaRecorderMime(){if(!window.MediaRecorder)return '';const choices=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];return choices.find(type=>MediaRecorder.isTypeSupported?.(type))||'';}
   function captureMiaAudioClip(track){
