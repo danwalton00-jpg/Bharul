@@ -73,22 +73,33 @@
   });
   window.addEventListener('beforeunload',()=>{if(selectedMediaUrl)URL.revokeObjectURL(selectedMediaUrl);if(audioUrl)URL.revokeObjectURL(audioUrl);});
 })();
-  // Website is a standalone full-page workspace; it does not require an active call.
-  const websiteFeature=document.getElementById('callerWebsiteFeature');
-  const websiteNav=[...document.querySelectorAll('.caller-feature-bar a')].find(a=>a.getAttribute('href')==='#callerWebsiteFeature');
-  function openWebsiteWorkspace(){
-    if(!websiteFeature)return;
-    websiteFeature.classList.add('website-fullscreen');
-    websiteFeature.open=true;
-    document.body.classList.add('bharul-browser-open');
-    window.scrollTo({top:0,behavior:'instant'});
-  }
-  function closeWebsiteWorkspace(){
-    if(!websiteFeature)return;
-    websiteFeature.classList.remove('website-fullscreen');
-    websiteFeature.open=false;
-    document.body.classList.remove('bharul-browser-open');
-  }
-  websiteNav?.addEventListener('click',event=>{event.preventDefault();openWebsiteWorkspace();});
-  document.getElementById('browserFullClose')?.addEventListener('click',closeWebsiteWorkspace);
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&websiteFeature?.classList.contains('website-fullscreen'))closeWebsiteWorkspace();});
+
+  // Five independent full-page feature panels; none requires an active call.
+  (() => {
+    const nav=document.querySelector('.bharul-five-bar');
+    const phone=document.getElementById('callerPhoneFeature');
+    const close=document.createElement('button');
+    close.type='button';close.className='bharul-feature-close';close.textContent='Done ✕';close.setAttribute('aria-label','Close feature and return to Bharul');
+    document.body.appendChild(close);
+    let active=null;
+    function leave(){
+      if(!active)return;
+      active.classList.remove('bharul-feature-fullscreen','website-fullscreen');
+      if(active.tagName==='DETAILS')active.open=false;
+      if(active===phone)close.remove();
+      active=null;close.classList.remove('visible');document.body.classList.remove('bharul-feature-open');
+    }
+    function enter(id){
+      const target=document.getElementById(id);if(!target)return;
+      leave();active=target;
+      if(target.tagName==='DETAILS')target.open=true;
+      target.classList.add('bharul-feature-fullscreen');
+      if(id==='callerWebsiteFeature')target.classList.add('website-fullscreen');
+      if(target===phone)target.appendChild(close);
+      close.classList.add('visible');document.body.classList.add('bharul-feature-open');
+      window.scrollTo({top:0,behavior:'instant'});
+    }
+    nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();enter(a.getAttribute('href').slice(1));}));
+    close.addEventListener('click',leave);
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')leave();});
+  })();
