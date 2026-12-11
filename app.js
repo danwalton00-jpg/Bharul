@@ -445,6 +445,7 @@
     document.title='Incoming call · +1 229 809 1931 | Bharul';
   }
   if(initialRoom && /^[a-zA-Z0-9_-]{6,40}$/.test(initialRoom))$('callRoom').value=initialRoom;
+  else if(location.pathname!==standbyCallerPath)$('callRoom').value=standbyRoomCode;
   window.addEventListener('pagehide',()=>{if(call.local)call.local.getTracks().forEach(track=>track.stop());if(call.pc)call.pc.close();if(call.ws)call.ws.close();});
 
 })();
