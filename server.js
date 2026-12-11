@@ -41,11 +41,38 @@ async function mediaShare(req,res) {
 }
 const socketsByIp = new Map();
 const aiRequestsByIp = new Map();
+const voiceRequestsByIp = new Map();
 const iceServers = [{ urls: (process.env.STUN_URLS || 'stun:stun.l.google.com:19302').split(',').map(x => x.trim()).filter(Boolean) }];
 if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) iceServers.push({ urls: process.env.TURN_URL.split(',').map(x => x.trim()), username: process.env.TURN_USERNAME, credential: process.env.TURN_CREDENTIAL });
 const originAllowed = req => { const origin=req.headers.origin; if(!origin)return false; if(ALLOWED_ORIGINS.length)return ALLOWED_ORIGINS.includes(origin); return origin===`https://${req.headers.host}`; };
 const MIME={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon'};
 const json=(res,status,body,extra={})=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...extra});res.end(JSON.stringify(body));};
+
+async function elevenLabsSpeech(req,res){
+  if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});
+  if(!process.env.ELEVENLABS_API_KEY)return json(res,503,{error:'ElevenLabs is not configured. Add ELEVENLABS_API_KEY to the Render service environment variables.'});
+  const voiceId=process.env.ELEVENLABS_VOICE_ID||'T720RsqorTx4ZZWohrNN';
+  if(!/^[a-zA-Z0-9_-]{8,80}$/.test(voiceId))return json(res,503,{error:'The ElevenLabs voice ID is invalid.'});
+  const ip=req.socket.remoteAddress||'unknown',now=Date.now();
+  const recent=(voiceRequestsByIp.get(ip)||[]).filter(t=>now-t<60_000);
+  if(recent.length>=8)return json(res,429,{error:'Voice generation limit reached. Please wait a minute.'});
+  recent.push(now);voiceRequestsByIp.set(ip,recent);
+  let body='';req.on('data',chunk=>{body+=chunk;if(body.length>12000){req.destroy();}});
+  req.on('end',async()=>{try{
+    const data=JSON.parse(body||'{}'),text=String(data.text||'').trim();
+    if(!text||text.length>2500)return json(res,400,{error:'Enter text between 1 and 2,500 characters.'});
+    const upstream=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voiceId)+'?output_format=mp3_44100_128',{
+      method:'POST',headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY,'content-type':'application/json','accept':'audio/mpeg'},
+      body:JSON.stringify({text,model_id:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2',voice_settings:{stability:0.45,similarity_boost:0.82,style:0.2,use_speaker_boost:true}}),
+      signal:AbortSignal.timeout(90000)
+    });
+    if(!upstream.ok){const detail=(await upstream.text().catch(()=>'' )).slice(0,400);return json(res,502,{error:detail||'ElevenLabs could not generate speech.'});}
+    const audio=Buffer.from(await upstream.arrayBuffer());
+    if(!audio.length)return json(res,502,{error:'ElevenLabs returned empty audio.'});
+    res.writeHead(200,{'content-type':'audio/mpeg','content-length':audio.length,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(audio);
+  }catch(err){return json(res,502,{error:err.name==='TimeoutError'?'ElevenLabs voice generation timed out. Try again.':'Could not reach ElevenLabs. Check the API key and voice settings.'});}});
+}
+
 function editImage(req,res){
   if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});
   if(!process.env.OPENAI_API_KEY)return json(res,503,{error:'AI image editing is not configured. Add OPENAI_API_KEY to the Render service environment variables.'});
@@ -85,6 +112,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(req.method==='GET'&&req.url==='/health')return json(res,200,{ok:true,service:'bharul-signaling',aiImageEditing:!!process.env.OPENAI_API_KEY,mediaStorage:r2Ready?'cloudflare-r2':'not-configured'});
   if(req.method==='POST'&&req.url==='/ai/edit-image')return editImage(req,res);
+  if(req.method==='POST'&&req.url==='/voice/speech')return elevenLabsSpeech(req,res);
   if(req.method==='POST'&&req.url==='/media/presign')return mediaPresign(req,res);
   if(req.method==='POST'&&req.url==='/media/share')return mediaShare(req,res);
   if(req.method==='GET'&&req.url==='/ice-config'){if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});return json(res,200,{iceServers},{'access-control-allow-origin':req.headers.origin,vary:'Origin'});}
