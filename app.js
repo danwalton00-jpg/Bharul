@@ -361,7 +361,7 @@
     if(!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection || !window.WebSocket){toast('This browser does not support WebRTC calling');return;}
     const button=$('startCall');button.disabled=true;
     try{
-      const room=($('callRoom').value.trim()||('bharul-'+Math.random().toString(36).slice(2,10))).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+      const room=($('callRoom').value.trim()||standbyRoomCode).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
       if(room.length<6)throw new Error('Room code must contain at least 6 letters or numbers.');
       $('callRoom').value=room;call.room=room;
       callStatus('Requesting microphone and camera permission…');callBadge('Starting');
@@ -404,7 +404,7 @@
   }
   $('startCall').addEventListener('click',startCall);
   $('pickupStandbyCall')?.addEventListener('click',()=>{
-    $('callRoom').value='caller-12298091931';
+    $('callRoom').value=standbyRoomCode;
     callStatus('Joining standby caller line…');
     startCall();
   });
@@ -432,11 +432,12 @@
     }
   });
   $('copyCallLink').addEventListener('click',async()=>{
-    const invite=new URL(location.href);invite.searchParams.set('room',call.room);
-    try{await navigator.clipboard.writeText(invite.href);toast('Call invite link copied');}
-    catch{callStatus('Copy unavailable. Share this page URL with room code: '+call.room);}
+    const invite=new URL(standbyCallerPath,location.origin);
+    try{await navigator.clipboard.writeText(invite.href);toast('Receiver link copied · room '+standbyRoomCode);callStatus('Receiver link copied. Start your call using room code '+standbyRoomCode+'.');}
+    catch{callStatus('Copy unavailable. Send receiver this link: '+invite.href+' · Room code: '+standbyRoomCode);}
   });
   const initialRoom=new URLSearchParams(location.search).get('room');
+  const standbyRoomCode='caller-12298091931';
   const standbyCallerPath='/Caller+12298091931/pick-call-and-answer/';
   if(location.pathname===standbyCallerPath){
     $('standbyIncoming').hidden=false;
