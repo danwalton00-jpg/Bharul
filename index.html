@@ -68,20 +68,33 @@
     <section class="panel website-panel call-panel">
       <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Phone call</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
       <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
+      <div class="caller-setup-card">
+        <div class="caller-ready"><span class="ready-dot"></span><strong id="callerReadyText">Ready to Call</strong></div>
+        <label class="call-field-label" for="callRoom">Room Code</label>
+        <div class="room-code-row"><input id="callRoom" maxlength="40" autocomplete="off" readonly value="caller/+12298091931" aria-label="Caller room code"><button class="icon-copy" id="copyRoomCode" type="button" aria-label="Copy room code">▢</button></div>
+        <label class="call-field-label">Share this receiver link</label>
+        <div class="receiver-link-row"><span class="link-symbol">↗</span><output id="receiverLinkDisplay">https://bharul-mia-preview.onrender.com/Join-call-with/+12298091931</output><button class="icon-copy" id="copyCallLink" type="button" aria-label="Copy receiver link">▢</button></div>
+        <button class="btn primary caller-start" id="startCall" type="button">☎ &nbsp; Start Call</button>
+        <div class="caller-progress" id="callerProgress" aria-live="polite"><span class="progress-spinner"></span><strong id="callerProgressText">Waiting to start</strong></div>
+        <button class="btn danger caller-end" id="endCall" disabled>■ &nbsp; End Call</button>
+        <span id="callStatus" class="caller-call-status" role="status" aria-live="polite">Not in a call</span>
+        <span id="callDuration" class="caller-duration">Duration · 00:00</span>
+      </div>
+      <div id="standbyIncoming" class="diagnosis receiver-incoming" hidden>
+        <div class="receiver-avatar" aria-hidden="true">●</div>
+        <span class="receiver-live-label">BHARUL · INCOMING CALL</span>
+        <b>+1 229 809 1931</b>
+        <p>Tap Answer to join the call.</p>
+        <div class="standby-actions"><button class="btn primary" id="pickupStandbyCall" type="button">☎ &nbsp; Answer</button><button class="btn danger" id="endStandbyCall" type="button">End Call</button></div>
+      </div>
       <div id="receiverLiveScreen" class="receiver-live-screen" hidden aria-live="polite">
-        <div class="receiver-avatar" aria-hidden="true">☎</div>
+        <div class="receiver-avatar" aria-hidden="true">●</div>
         <p class="receiver-live-label">BHARUL · LIVE CALL</p>
-        <h2 id="receiverLiveTitle">Call connected</h2>
-        <p id="receiverLiveStatus">You are connected with +1 229 809 1931</p>
+        <h2 id="receiverLiveTitle">Call Connected</h2>
+        <p id="receiverLiveStatus">+1 229 809 1931</p>
         <strong id="receiverLiveDuration">00:00</strong>
         <button class="btn danger receiver-live-end" id="receiverLiveEnd" type="button">End Call</button>
       </div>
-      <div id="standbyIncoming" class="diagnosis" hidden>
-        <b>Incoming call · +1 229 809 1931</b>
-        <p>Incoming Bharul browser call. Tap Answer to connect. Allow microphone and camera access when Safari asks.</p>
-        <div class="standby-actions"><button class="btn primary" id="pickupStandbyCall" type="button">Answer</button><button class="btn danger" id="endStandbyCall" type="button">End Call</button></div>
-      </div>
-      <p class="microcopy">Fixed caller WebRTC room code: <b>caller/+12298091931</b>. Start the call first, then send the receiver link.</p><div class="call-join-row"><label class="sr-only" for="callRoom">Call room code</label><input id="callRoom" maxlength="40" autocomplete="off" placeholder="caller/+12298091931" value="caller/+12298091931"><button class="btn primary" id="startCall">Start / join call</button><button class="btn" id="copyCallLink">Copy receiver link</button></div>
       <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
         <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
         <div class="mia-meter"><span id="miaMeterBar"></span></div>
@@ -91,7 +104,7 @@
         <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button><button class="btn" id="miaPlayPreviewButton" type="button" hidden>Play Mia Voice</button><audio id="miaPreviewAudio" playsinline preload="none" hidden></audio></div>
       </section>
       <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay muted playsinline></video><audio id="remoteCallAudio" autoplay></audio><span>Other person</span></div></div>
-      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker 🔊</button><button class="btn danger" id="endCall" disabled>End call</button><span id="callStatus" role="status" aria-live="polite">Not in a call</span></div>
+      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker 🔊</button></div>
       <p class="microcopy">Calls use browser WebRTC. Tap Speaker 🔊 to start remote audio and use supported output selection. On iPhone Safari, choose iPhone Speaker from Control Center because Safari does not let websites force the loudspeaker route. STUN is configured; a TURN relay is still needed for reliable connections on restrictive networks. Calls are not recorded.</p>
     </section>
     <footer><span>Bharul</span><span>Local preview · Cloud uploads use Cloudflare R2 when configured · Calls are peer-to-peer</span></footer>
