@@ -68,6 +68,11 @@
     <section class="panel website-panel call-panel">
       <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Voice and video calls</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
       <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
+      <div id="standbyIncoming" class="diagnosis" hidden>
+        <b>Incoming call · +1 229 809 1931</b>
+        <p>Standby caller line. Tap Pick Up to join the caller room. Allow microphone and camera access when Safari asks.</p>
+        <button class="btn primary" id="pickupStandbyCall" type="button">Pick Up</button>
+      </div>
       <div class="call-join-row"><label class="sr-only" for="callRoom">Call room code</label><input id="callRoom" maxlength="40" autocomplete="off" placeholder="Enter a room code or create one"><button class="btn primary" id="startCall">Start / join call</button><button class="btn" id="copyCallLink" disabled>Copy invite link</button></div>
       <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
         <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
