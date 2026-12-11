@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101827"><meta name="description" content="Bharul camera, media and browser compatibility workspace.">
   <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bharul">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="browser.css">
   <title>Bharul</title>
 </head>
 <body>
@@ -90,11 +90,47 @@
         </div>
       </aside>
     </section></div></details>
-      <details class="caller-feature" id="callerWebsiteFeature"><summary><span>Open another website</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="panel website-panel"><div class="panel-head"><div><span class="eyebrow">WEBSITE HELPER</span><h2>Open another website</h2></div><span class="external">↗</span></div>
-      <p class="sub small">Open a website in a separate tab. Use that website's own upload and camera controls. Browser security prevents Bharul from controlling another tab or replacing its camera feed.</p>
-      <div class="site-row"><input id="siteUrl" type="url" placeholder="https://example.com" aria-label="Website address"><button class="btn primary" id="openSite">Open website</button></div>
-      <p class="microcopy">Bharul cannot approve permission prompts, bypass sign-in, or inject media into another website's live camera. You remain in control of camera and microphone permissions.</p>
-    </section></div></details>
+      <details class="caller-feature" id="callerWebsiteFeature"><summary><span>Open another website</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="bharul-browser" aria-label="Bharul browser">
+  <div class="browser-status"><span>● ● ●</span><b>Bharul Browser</b><span id="browserClock">Safari-style workspace</span></div>
+  <div class="browser-address-row">
+    <button class="browser-icon" id="browserBack" type="button" aria-label="Back">‹</button>
+    <button class="browser-icon" id="browserForward" type="button" aria-label="Forward">›</button>
+    <div class="browser-address"><span>⌕</span><input id="browserAddress" type="text" inputmode="url" autocomplete="url" placeholder="Search or enter website address" aria-label="Website address"><button id="browserReload" type="button" aria-label="Reload">↻</button></div>
+    <button class="browser-go" id="browserGo" type="button">Go</button>
+  </div>
+  <div class="browser-tabs" id="browserTabs"><button class="browser-tab active" type="button">＋ New tab</button><button class="browser-new-tab" id="browserNewTab" type="button" aria-label="New tab">＋</button></div>
+  <div class="browser-view-wrap">
+    <div class="browser-empty" id="browserEmpty"><span>✦</span><b>Where would you like to go?</b><small>Enter a website above. Some sites block embedded viewing.</small></div>
+    <iframe id="browserFrame" title="Bharul embedded website" allow="camera; microphone; autoplay; fullscreen; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
+  </div>
+  <div class="browser-fallback" id="browserFallback" hidden><span>Some websites do not allow iframe viewing.</span><button id="browserOpenExternal" type="button">Open in Safari tab ↗</button></div>
+  <div class="browser-toolbar">
+    <button type="button" id="browserHome">⌂<small>Home</small></button>
+    <button type="button" id="browserPanelCamera">▣<small>Camera</small></button>
+    <button type="button" id="browserPanelMic">◖<small>Microphone</small></button>
+    <button type="button" id="browserPanelExtensions">◇<small>Tools</small></button>
+    <button type="button" id="browserPanelTabs">▢<small>Tabs</small></button>
+  </div>
+  <div class="browser-extension-panel" id="browserExtensionPanel" hidden>
+    <div class="browser-panel-head"><div><b id="browserPanelTitle">Bharul tools</b><small>Personal media controls</small></div><button id="browserPanelClose" type="button" aria-label="Close panel">×</button></div>
+    <div class="browser-tool-section" id="browserCameraTools">
+      <b>Camera media</b><p>Choose a photo or video, preview it, then attach it manually on websites that support file uploads. Cross-site iframe security prevents Bharul from silently inserting files into another site's page.</p>
+      <div class="browser-tool-actions"><button id="browserChoosePhoto" type="button">Upload photo</button><button id="browserChooseVideo" type="button">Upload video</button></div>
+      <input id="browserPhotoFile" type="file" accept="image/*" hidden><input id="browserVideoFile" type="file" accept="video/*" hidden>
+      <div id="browserMediaPreview" class="browser-media-preview"><span>No media selected</span></div>
+      <button id="browserOpenMedia" class="browser-secondary" type="button" disabled>Open selected media separately</button>
+    </div>
+    <div class="browser-tool-section" id="browserMicTools">
+      <b>Microphone audio source</b><p>Upload an audio clip and choose it as the audio sent in your next Bharul WebRTC call. It does not replace the microphone on unrelated websites.</p>
+      <button id="browserChooseAudio" type="button">Upload audio</button><input id="browserAudioFile" type="file" accept="audio/*" hidden>
+      <audio id="browserAudioPreview" controls playsinline preload="metadata"></audio>
+      <label class="browser-loop"><input id="browserAudioLoop" type="checkbox" checked> Loop audio during the call</label>
+      <label class="browser-loop"><input id="browserUseAudio" type="checkbox"> Use uploaded audio as microphone in my next Bharul call</label>
+      <small id="browserAudioStatus" role="status">No audio selected.</small>
+    </div>
+    <div class="browser-tool-section"><b>Website compatibility</b><p id="browserSiteNotice">Websites control whether they allow embedding, uploads, camera and microphone access.</p><button id="browserOpenSiteDirect" class="browser-secondary" type="button" disabled>Open current site in Safari</button></div>
+  </div>
+</section>></div></details>
       <details class="caller-feature" id="callerVoiceFeature"><summary><span>Mia Voice · microphone setup</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
         <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
         <div class="mia-meter"><span id="miaMeterBar"></span></div>
@@ -126,5 +162,6 @@
   </main>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
+  <script src="browser.js"></script>
   <script src="receiver-call-controls.js"></script>
 </body></html>
