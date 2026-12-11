@@ -86,7 +86,7 @@
       if(!active)return;
       active.classList.remove('bharul-feature-fullscreen','website-fullscreen');
       if(active.tagName==='DETAILS')active.open=false;
-      if(active===phone)close.remove();
+      if(active===phone)document.body.appendChild(close);
       active=null;close.classList.remove('visible');document.body.classList.remove('bharul-feature-open');
     }
     function enter(id){
