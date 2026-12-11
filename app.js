@@ -323,7 +323,7 @@
     call.pc.ontrack=e=>{const remote=$('remoteCallVideo'),remoteAudio=$('remoteCallAudio');if(e.streams[0]){remote.srcObject=e.streams[0];remote.muted=true;remoteAudio.srcObject=e.streams[0];remoteAudio.play().catch(()=>callStatus('Tap Speaker 🔊 to start call audio.'));}callStatus('Connected · live media received');callBadge('Connected','good');};
     call.pc.onconnectionstatechange=()=>{
       const state=call.pc?.connectionState;
-      if(state==='connected'){callStatus('Call connected · live');callBadge('Connected','good');startCallDuration();if(document.body.classList.contains('receiver-mode')){ $('standbyIncoming').hidden=true;$('receiverLiveScreen').hidden=false;$('receiverLiveTitle').textContent='Call connected';$('receiverLiveStatus').textContent='Live call with +1 229 809 1931';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}}
+      if(state==='connected'){callStatus('Call connected · live');callBadge('Connected','good');if($('callerProgressText'))$('callerProgressText').textContent='Call Connected';if($('callerReadyText'))$('callerReadyText').textContent='Call Connected';startCallDuration();if(document.body.classList.contains('receiver-mode')){ $('standbyIncoming').hidden=true;$('receiverLiveScreen').hidden=false;$('receiverLiveTitle').textContent='Call connected';$('receiverLiveStatus').textContent='Live call with +1 229 809 1931';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}}
       else if(state==='connecting'){callStatus('Connecting media…');callBadge('Connecting');if(document.body.classList.contains('receiver-mode')){$('receiverLiveScreen').hidden=true;$('standbyIncoming').hidden=false;$('standbyIncoming').querySelector('p').textContent='Connecting to the caller. Please wait…';}}
       else if(state==='failed'){resetCallDuration();callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');if(document.body.classList.contains('receiver-mode')){$('receiverLiveScreen').hidden=true;$('standbyIncoming').hidden=false;$('standbyIncoming').querySelector('p').textContent='Could not connect. Check your network and try Answer again.';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}}
       else if(state==='disconnected'){resetCallDuration();callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');if(document.body.classList.contains('receiver-mode')){$('receiverLiveTitle').textContent='Reconnecting…';$('receiverLiveStatus').textContent='The connection was interrupted';$('receiverLiveScreen').hidden=false;}}
@@ -364,7 +364,7 @@
     try{
       const room=($('callRoom').value.trim()||standbyRoomCode).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
       if(room.length<6)throw new Error('Room code must contain at least 6 letters or numbers.');
-      $('callRoom').value=room;call.room=room;
+      $('callRoom').value=standbyRoomCode;call.room=room;
       callStatus('Requesting microphone and camera permission…');callBadge('Starting');
       stopMiaPreview();
       call.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}});
@@ -386,7 +386,7 @@
       $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('toggleCallSpeaker').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;$('miaVoiceEnabled').disabled=true;
       $('toggleCallMic').textContent='Mute microphone';$('toggleCallCamera').textContent='Turn camera off';
       const invite=new URL(location.href);invite.searchParams.set('room',room);history.replaceState(null,'',invite.href);
-      callStatus(document.body.classList.contains('receiver-mode')?'Joined call room · waiting for caller…':'Calling… send the receiver link now.');callBadge('Waiting');
+      callStatus(document.body.classList.contains('receiver-mode')?'Joined call room · waiting for caller…':'Calling… send the receiver link now.');callBadge('Waiting');if($('callerProgressText'))$('callerProgressText').textContent=document.body.classList.contains('receiver-mode')?'Waiting for caller…':'Calling…';if($('callerReadyText'))$('callerReadyText').textContent='Calling';
     }catch(err){
       callStatus(err.message||'Could not start call');callBadge('Not connected','bad');toast(err.message||'Could not start call');
       await endCall(false);
@@ -436,6 +436,7 @@
       callStatus('Your browser cannot select an audio output. Use your device’s sound output controls to choose the speaker.');
     }
   });
+  $('copyRoomCode')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(standbyRoomCode);toast('Room code copied');}catch{callStatus('Room code: '+standbyRoomCode);}});
   $('copyCallLink').addEventListener('click',async()=>{
     const invite=new URL(standbyCallerPath,location.origin);
     try{await navigator.clipboard.writeText(invite.href);toast('Receiver link copied · room '+standbyRoomCode);callStatus('Receiver link copied. Start your call using room code '+standbyRoomCode+'.');}
