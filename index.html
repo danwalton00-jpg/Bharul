@@ -68,6 +68,14 @@
     <section class="panel website-panel call-panel">
       <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Phone call</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
       <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
+      <div id="receiverLiveScreen" class="receiver-live-screen" hidden aria-live="polite">
+        <div class="receiver-avatar" aria-hidden="true">☎</div>
+        <p class="receiver-live-label">BHARUL · LIVE CALL</p>
+        <h2 id="receiverLiveTitle">Call connected</h2>
+        <p id="receiverLiveStatus">You are connected with +1 229 809 1931</p>
+        <strong id="receiverLiveDuration">00:00</strong>
+        <button class="btn danger receiver-live-end" id="receiverLiveEnd" type="button">End Call</button>
+      </div>
       <div id="standbyIncoming" class="diagnosis" hidden>
         <b>Incoming call · +1 229 809 1931</b>
         <p>Incoming Bharul browser call. Tap Answer to connect. Allow microphone and camera access when Safari asks.</p>
