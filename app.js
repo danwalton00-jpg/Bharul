@@ -438,7 +438,7 @@
   });
   const initialRoom=new URLSearchParams(location.search).get('room');
   const standbyRoomCode='caller-12298091931';
-  const standbyCallerPath='/Caller+12298091931/pick-call-and-answer/';
+  const standbyCallerPath='/Join-call-with/+12298091931';
   if(location.pathname===standbyCallerPath){
     $('standbyIncoming').hidden=false;
     $('callRoom').value='caller-12298091931';
