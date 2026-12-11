@@ -31,3 +31,12 @@ body.receiver-mode .standby-actions .btn { min-width:120px; min-height:48px; }
 body.receiver-mode .call-controls { display:flex; flex-direction:column; align-items:center; gap:12px; }
 body.receiver-mode #endCall { display:inline-flex !important; min-width:180px; justify-content:center; }
 body.receiver-mode #callStatus, body.receiver-mode #callDuration { display:block; }
+
+body.receiver-mode #receiverLiveScreen[hidden]{display:none !important}
+body.receiver-mode #receiverLiveScreen{display:flex;min-height:65vh;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:32px 18px;text-align:center;background:radial-gradient(ellipse at top,#1b3850,#101b2b 65%);border:1px solid #35516c;border-radius:24px}
+.receiver-avatar{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#244b5b;color:#eaffff;font-size:42px}
+.receiver-live-label{font-size:10px;letter-spacing:2px;color:#9fb6cc;margin:10px 0 0}
+#receiverLiveTitle{font-size:28px;margin:0;color:#f4f8ff}
+#receiverLiveStatus{font-size:14px;color:#c2d2e2;margin:0}
+#receiverLiveDuration{font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#fff;margin:12px 0 22px}
+.receiver-live-end{min-width:190px;min-height:54px;border-radius:28px;font-size:16px}
