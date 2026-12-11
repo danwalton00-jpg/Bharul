@@ -71,7 +71,7 @@
       <div id="standbyIncoming" class="diagnosis" hidden>
         <b>Incoming call · +1 229 809 1931</b>
         <p>Standby caller line. Tap Pick Up to join the caller room. Allow microphone and camera access when Safari asks.</p>
-        <button class="btn primary" id="pickupStandbyCall" type="button">Pick Up</button>
+        <div class="standby-actions"><button class="btn primary" id="pickupStandbyCall" type="button">Pick Up</button><button class="btn danger" id="endStandbyCall" type="button">End Call</button></div>
       </div>
       <div class="call-join-row"><label class="sr-only" for="callRoom">Call room code</label><input id="callRoom" maxlength="40" autocomplete="off" placeholder="Enter a room code or create one"><button class="btn primary" id="startCall">Start / join call</button><button class="btn" id="copyCallLink" disabled>Copy invite link</button></div>
       <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
