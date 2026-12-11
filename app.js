@@ -351,7 +351,7 @@
     }
   }
 
-  window.BharulCallAudioRouter={async connect(context,analyser,destination,config){const player=$('browserAudioPreview');if(!player||!config.url)throw new Error('Choose an audio file first.');player.pause();player.currentTime=0;player.loop=!!config.loop;if(!player.src)player.src=config.url;let source=player.__bharulSource;if(!source){source=context.createMediaElementSource(player);player.__bharulSource=source;}source.connect(analyser);source.connect(destination);await context.resume();await player.play();return source;}};
+  window.BharulCallAudioRouter={player:null,async connect(context,analyser,destination,config){this.stop();if(!config.url)throw new Error('Choose an audio file first.');const player=new Audio(config.url);player.loop=!!config.loop;player.playsInline=true;player.preload='auto';const source=context.createMediaElementSource(player);source.connect(destination);await context.resume();await player.play();this.player=player;return source;},stop(){if(this.player){this.player.pause();this.player.removeAttribute('src');this.player.load();this.player=null;}}};
   async function createMiaCallAudioTrack(){
     const input=call.local?.getAudioTracks()[0];if(!input)throw new Error('No Safari microphone track was supplied.');
     if(!AudioContextClass){$('miaMicState').textContent='Direct mic';$('miaRtcState').textContent='Original track';miaStatus('Web Audio is unavailable; using your original microphone.','Direct audio');return input;}
@@ -379,6 +379,7 @@
     meterLoop(call.audioAnalyser,false);return call.audioOutputTrack;
   }
   async function stopMiaCallAudio(){
+    window.BharulCallAudioRouter?.stop();
     call.miaStopRequested=true;call.miaVoiceEnabled=false;if(call.miaRecorder&&call.miaRecorder.state!=='inactive'){try{call.miaRecorder.stop();}catch{}}if(call.miaAbortController)call.miaAbortController.abort();
     if(call.miaLoopPromise)await call.miaLoopPromise.catch(()=>{});call.miaLoopPromise=null;call.miaRecorder=null;call.miaAbortController=null;
     if(call.meterFrame)cancelAnimationFrame(call.meterFrame);call.meterFrame=0;if(call.audioOutputTrack){call.audioOutputTrack.stop();call.audioOutputTrack=null;}if(call.audioContext){await call.audioContext.close().catch(()=>{});call.audioContext=null;}
