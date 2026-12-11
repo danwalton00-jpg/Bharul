@@ -11,7 +11,27 @@
   <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>Bharul</strong><small>Camera · Media · Browser tools</small></div></div><span class="secure"><i></i> Private local session</span></header>
   <main class="shell">
     <section class="intro"><div><p class="eyebrow">BHARUL PERSONAL MEDIA WORKSPACE</p><h1>Your camera and media,<br><em>working together.</em></h1><p class="sub">Use your live camera while selecting photos, videos, or audio. Bharul checks browser support and explains what works on this device.</p></div><div class="ai-pill"><span>✦</span><div><b>Compatibility assistant</b><small id="browserSummary">Detecting browser…</small></div></div></section>
-    <section class="workspace">
+    <section class="panel website-panel call-panel">
+      <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Phone call</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
+      <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
+      <div class="caller-setup-card">
+        <div class="caller-ready"><span class="ready-dot"></span><strong id="callerReadyText">Ready to Call</strong></div>
+        <label class="call-field-label" for="callRoom">Room Code</label>
+        <div class="room-code-row"><input id="callRoom" maxlength="40" autocomplete="off" readonly value="caller/+12298091931" aria-label="Caller room code"><button class="icon-copy" id="copyRoomCode" type="button" aria-label="Copy room code">▢</button></div>
+        <label class="call-field-label">Share this receiver link</label>
+        <div class="receiver-link-row"><span class="link-symbol">↗</span><output id="receiverLinkDisplay">https://bharul-mia-preview.onrender.com/Join-call-with/+12298091931</output><button class="icon-copy" id="copyCallLink" type="button" aria-label="Copy receiver link">▢</button></div>
+        <button class="btn primary caller-start" id="startCall" type="button">☎ &nbsp; Start Call</button>
+        <div class="caller-progress" id="callerProgress" aria-live="polite"><span class="progress-spinner"></span><strong id="callerProgressText">Waiting to start</strong></div>
+        <button class="btn danger caller-end" id="endCall" disabled>■ &nbsp; End Call</button>
+        <span id="callStatus" class="caller-call-status" role="status" aria-live="polite">Not in a call</span>
+      </div>
+      <nav class="caller-feature-bar" aria-label="Bharul caller features">
+        <a href="#callerCameraFeature">Camera &amp; media</a>
+        <a href="#callerWebsiteFeature">Website</a>
+        <a href="#callerVoiceFeature">Mia Voice</a>
+        <a href="#callerToolsFeature">Call controls</a>
+      </nav>
+      <details class="caller-feature" id="callerCameraFeature"><summary><span>Camera, media &amp; AI editor</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="workspace">
       <div class="panel stage-panel">
         <div class="panel-head"><div><span class="eyebrow">LIVE WORKSPACE</span><h2>Preview</h2></div><span id="cameraBadge" class="status neutral">Camera off</span></div>
         <div class="stage" id="stage">
@@ -59,26 +79,22 @@
           <p class="microcopy">Your selected still image is uploaded only when you press AI edit. The AI provider processes it to create the result. Video files are not regenerated; you can edit a still frame extracted from a video. Configure OPENAI_API_KEY on Render. API usage may incur charges.</p>
         </div>
       </aside>
-    </section>
-    <section class="panel website-panel"><div class="panel-head"><div><span class="eyebrow">WEBSITE HELPER</span><h2>Open another website</h2></div><span class="external">↗</span></div>
+    </section></div></details>
+      <details class="caller-feature" id="callerWebsiteFeature"><summary><span>Open another website</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="panel website-panel"><div class="panel-head"><div><span class="eyebrow">WEBSITE HELPER</span><h2>Open another website</h2></div><span class="external">↗</span></div>
       <p class="sub small">Open a website in a separate tab. Use that website's own upload and camera controls. Browser security prevents Bharul from controlling another tab or replacing its camera feed.</p>
       <div class="site-row"><input id="siteUrl" type="url" placeholder="https://example.com" aria-label="Website address"><button class="btn primary" id="openSite">Open website</button></div>
       <p class="microcopy">Bharul cannot approve permission prompts, bypass sign-in, or inject media into another website's live camera. You remain in control of camera and microphone permissions.</p>
-    </section>
-    <section class="panel website-panel call-panel">
-      <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Phone call</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
-      <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
-      <div class="caller-setup-card">
-        <div class="caller-ready"><span class="ready-dot"></span><strong id="callerReadyText">Ready to Call</strong></div>
-        <label class="call-field-label" for="callRoom">Room Code</label>
-        <div class="room-code-row"><input id="callRoom" maxlength="40" autocomplete="off" readonly value="caller/+12298091931" aria-label="Caller room code"><button class="icon-copy" id="copyRoomCode" type="button" aria-label="Copy room code">▢</button></div>
-        <label class="call-field-label">Share this receiver link</label>
-        <div class="receiver-link-row"><span class="link-symbol">↗</span><output id="receiverLinkDisplay">https://bharul-mia-preview.onrender.com/Join-call-with/+12298091931</output><button class="icon-copy" id="copyCallLink" type="button" aria-label="Copy receiver link">▢</button></div>
-        <button class="btn primary caller-start" id="startCall" type="button">☎ &nbsp; Start Call</button>
-        <div class="caller-progress" id="callerProgress" aria-live="polite"><span class="progress-spinner"></span><strong id="callerProgressText">Waiting to start</strong></div>
-        <button class="btn danger caller-end" id="endCall" disabled>■ &nbsp; End Call</button>
-        <span id="callStatus" class="caller-call-status" role="status" aria-live="polite">Not in a call</span>
-      </div>
+    </section></div></details>
+      <details class="caller-feature" id="callerVoiceFeature"><summary><span>Mia Voice · microphone setup</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
+        <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
+        <div class="mia-meter"><span id="miaMeterBar"></span></div>
+        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>Voice provider</small><b id="miaHeygenState">ElevenLabs</b></div></div>
+        <label class="mia-toggle"><input id="miaVoiceEnabled" type="checkbox"><span><b>Use my Mia Voice in this call</b><small>Uses your saved ElevenLabs voice. Experimental short-clip conversion may add delay or pauses.</small></span></label>
+        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Off by default: calls use your original microphone. Turn on Mia Voice before starting a call to use your saved ElevenLabs voice. If conversion fails, Bharul falls back to your original microphone.</p>
+        <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button><button class="btn" id="miaPlayPreviewButton" type="button" hidden>Play Mia Voice</button><audio id="miaPreviewAudio" playsinline preload="none" hidden></audio></div>
+      </section></div></details>
+      <details class="caller-feature" id="callerToolsFeature"><summary><span>Call controls &amp; video</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay muted playsinline></video><audio id="remoteCallAudio" autoplay></audio><span>Other person</span></div></div>
+      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker 🔊</button></div><p class="microcopy">Calls use browser WebRTC. On iPhone Safari, choose iPhone Speaker from Control Center. A TURN relay may be needed on restrictive networks.</p></div></details>
       <div id="standbyIncoming" class="diagnosis receiver-incoming" hidden>
         <div class="receiver-avatar" aria-hidden="true">●</div>
         <span class="receiver-live-label">BHARUL · INCOMING CALL</span>
@@ -94,16 +110,6 @@
         <strong id="receiverLiveDuration">00:00</strong>
         <button class="btn danger receiver-live-end" id="receiverLiveEnd" type="button">End Call</button>
       </div>
-      <section class="mia-voice-card" aria-labelledby="miaVoiceTitle">
-        <div class="mia-head"><div><span class="eyebrow">SAFARI LIVE AUDIO</span><h3 id="miaVoiceTitle">Mia Voice</h3><p>Microphone routing for Bharul calls</p></div><span id="miaVoiceBadge" class="status neutral">Standby</span></div>
-        <div class="mia-meter"><span id="miaMeterBar"></span></div>
-        <div class="mia-status-grid"><div><small>Microphone</small><b id="miaMicState">Not started</b></div><div><small>WebRTC audio</small><b id="miaRtcState">Not connected</b></div><div><small>Voice provider</small><b id="miaHeygenState">ElevenLabs</b></div></div>
-        <label class="mia-toggle"><input id="miaVoiceEnabled" type="checkbox"><span><b>Use my Mia Voice in this call</b><small>Uses your saved ElevenLabs voice. Experimental short-clip conversion may add delay or pauses.</small></span></label>
-        <p id="miaVoiceMessage" class="microcopy" role="status" aria-live="polite">Off by default: calls use your original microphone. Turn on Mia Voice before starting a call to use your saved ElevenLabs voice. If conversion fails, Bharul falls back to your original microphone.</p>
-        <div class="mia-actions"><button class="btn" id="miaPreviewButton" type="button">Test microphone</button><button class="btn" id="miaStopPreviewButton" type="button" disabled>Stop test</button><button class="btn" id="miaPlayPreviewButton" type="button" hidden>Play Mia Voice</button><audio id="miaPreviewAudio" playsinline preload="none" hidden></audio></div>
-      </section>
-      <div class="call-videos"><div class="call-video-wrap"><video id="localCallVideo" autoplay muted playsinline></video><span>You</span></div><div class="call-video-wrap"><video id="remoteCallVideo" autoplay muted playsinline></video><audio id="remoteCallAudio" autoplay></audio><span>Other person</span></div></div>
-      <div class="call-controls"><button class="btn" id="toggleCallMic" disabled>Mute microphone</button><button class="btn" id="toggleCallCamera" disabled>Turn camera off</button><button class="btn" id="toggleCallSpeaker" disabled>Speaker 🔊</button></div>
       <p class="microcopy">Calls use browser WebRTC. Tap Speaker 🔊 to start remote audio and use supported output selection. On iPhone Safari, choose iPhone Speaker from Control Center because Safari does not let websites force the loudspeaker route. STUN is configured; a TURN relay is still needed for reliable connections on restrictive networks. Calls are not recorded.</p>
     </section>
     <footer><span>Bharul</span><span>Local preview · Cloud uploads use Cloudflare R2 when configured · Calls are peer-to-peer</span></footer>
