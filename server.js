@@ -42,6 +42,7 @@ async function mediaShare(req,res) {
 const socketsByIp = new Map();
 const aiRequestsByIp = new Map();
 const voiceRequestsByIp = new Map();
+const voiceConversionRequestsByIp = new Map();
 const iceServers = [{ urls: (process.env.STUN_URLS || 'stun:stun.l.google.com:19302').split(',').map(x => x.trim()).filter(Boolean) }];
 if (process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) iceServers.push({ urls: process.env.TURN_URL.split(',').map(x => x.trim()), username: process.env.TURN_USERNAME, credential: process.env.TURN_CREDENTIAL });
 const originAllowed = req => { const origin=req.headers.origin; if(!origin)return false; if(ALLOWED_ORIGINS.length)return ALLOWED_ORIGINS.includes(origin); return origin===`https://${req.headers.host}`; };
@@ -71,6 +72,50 @@ async function elevenLabsSpeech(req,res){
     if(!audio.length)return json(res,502,{error:'ElevenLabs returned empty audio.'});
     res.writeHead(200,{'content-type':'audio/mpeg','content-length':audio.length,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(audio);
   }catch(err){return json(res,502,{error:err.name==='TimeoutError'?'ElevenLabs voice generation timed out. Try again.':'Could not reach ElevenLabs. Check the API key and voice settings.'});}});
+}
+
+
+async function elevenLabsVoiceConvert(req,res){
+  if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});
+  if(!process.env.ELEVENLABS_API_KEY)return json(res,503,{error:'ElevenLabs is not configured. Add ELEVENLABS_API_KEY to the Render service environment variables.'});
+  const voiceId=process.env.ELEVENLABS_VOICE_ID||'T720RsqorTx4ZZWohrNN';
+  if(!/^[a-zA-Z0-9_-]{8,80}$/.test(voiceId))return json(res,503,{error:'The ElevenLabs voice ID is invalid.'});
+  const ip=req.socket.remoteAddress||'unknown',now=Date.now();
+  const recent=(voiceConversionRequestsByIp.get(ip)||[]).filter(t=>now-t<60_000);
+  if(recent.length>=30)return json(res,429,{error:'Voice conversion is busy. Please wait a moment.'});
+  recent.push(now);voiceConversionRequestsByIp.set(ip,recent);
+  let audio=null,audioMime='audio/webm',failed=false,found=false;
+  let bb;
+  try{bb=Busboy({headers:req.headers,limits:{fileSize:2*1024*1024,files:1,fields:2}});}
+  catch{return json(res,400,{error:'Send a supported recorded audio segment.'});}
+  bb.on('file',(name,file,info)=>{
+    if(name!=='audio'){file.resume();return;}
+    found=true;audioMime=String(info.mimeType||'audio/webm').split(';')[0];
+    const chunks=[];file.on('data',chunk=>chunks.push(chunk));
+    file.on('limit',()=>{failed=true;});
+    file.on('end',()=>{audio=Buffer.concat(chunks);});
+  });
+  bb.on('error',()=>json(res,400,{error:'Could not read the recorded audio segment.'}));
+  bb.on('close',async()=>{
+    if(failed)return json(res,413,{error:'Voice segment is too large. Keep segments short.'});
+    if(!found||!audio?.length)return json(res,400,{error:'No audio segment was received.'});
+    if(!['audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg','audio/aac','audio/x-wav'].includes(audioMime))return json(res,415,{error:'This microphone recording format is not supported.'});
+    try{
+      const form=new FormData();
+      const extension=audioMime==='audio/mp4'?'m4a':audioMime==='audio/ogg'?'ogg':audioMime.includes('wav')?'wav':audioMime==='audio/mpeg'?'mp3':audioMime==='audio/aac'?'aac':'webm';
+      form.append('audio',new Blob([audio],{type:audioMime}),`bharul-mic.${extension}`);
+      form.append('model_id',process.env.ELEVENLABS_STS_MODEL_ID||'eleven_multilingual_sts_v2');
+      form.append('remove_background_noise','false');
+      const upstream=await fetch('https://api.elevenlabs.io/v1/voice-changer/'+encodeURIComponent(voiceId)+'?output_format=mp3_44100_128',{
+        method:'POST',headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY},body:form,signal:AbortSignal.timeout(60000)
+      });
+      if(!upstream.ok){const detail=(await upstream.text().catch(()=>'' )).slice(0,400);return json(res,502,{error:detail||'ElevenLabs could not convert this microphone segment.'});}
+      const converted=Buffer.from(await upstream.arrayBuffer());
+      if(!converted.length)return json(res,502,{error:'ElevenLabs returned an empty converted segment.'});
+      res.writeHead(200,{'content-type':'audio/mpeg','content-length':converted.length,'cache-control':'no-store','x-content-type-options':'nosniff'});res.end(converted);
+    }catch(err){return json(res,502,{error:err.name==='TimeoutError'?'Voice conversion timed out. Use direct microphone mode or try again.':'Could not reach ElevenLabs voice conversion.'});}
+  });
+  req.pipe(bb);
 }
 
 function editImage(req,res){
@@ -113,6 +158,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/health')return json(res,200,{ok:true,service:'bharul-signaling',aiImageEditing:!!process.env.OPENAI_API_KEY,mediaStorage:r2Ready?'cloudflare-r2':'not-configured'});
   if(req.method==='POST'&&req.url==='/ai/edit-image')return editImage(req,res);
   if(req.method==='POST'&&req.url==='/voice/speech')return elevenLabsSpeech(req,res);
+  if(req.method==='POST'&&req.url==='/voice/convert')return elevenLabsVoiceConvert(req,res);
   if(req.method==='POST'&&req.url==='/media/presign')return mediaPresign(req,res);
   if(req.method==='POST'&&req.url==='/media/share')return mediaShare(req,res);
   if(req.method==='GET'&&req.url==='/ice-config'){if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});return json(res,200,{iceServers},{'access-control-allow-origin':req.headers.origin,vary:'Origin'});}
