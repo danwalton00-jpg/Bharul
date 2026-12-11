@@ -201,6 +201,36 @@
     if(!incoming.length){toast('Choose a supported image, video, or audio file');return;}
     files=[...files,...incoming];renderFiles();showFile(incoming[incoming.length-1]);dot('checkMedia','ok');toast(`${incoming.length} file(s) added`);e.target.value='';
   });
+
+  // Dedicated Safari camera source pickers: selected files are previewed locally
+  // in Bharul's camera stage. They do not replace Safari's system camera for other sites.
+  function chooseCameraMedia(file, kind) {
+    if(!file) return;
+    const valid=kind==='photo'?file.type.startsWith('image/'):file.type.startsWith('video/');
+    if(!valid){toast(kind==='photo'?'Choose an image file':'Choose a video file');return;}
+    files=[...files,file];
+    renderFiles();
+    showFile(file);
+    $('uploadMedia').disabled=false;
+    $('uploadStatus').textContent=`${kind==='photo'?'Photo':'Video'} ready in the Bharul camera preview. Tap Upload selected media to store it in your configured Cloudflare R2 bucket.`;
+    dot('checkMedia','ok');
+    setStatus('mediaValue',kind==='photo'?'Photo in camera preview':'Video in camera preview');
+    toast(`${kind==='photo'?'Photo':'Video'} loaded in camera preview`);
+  }
+  $('chooseCameraPhoto')?.addEventListener('click',()=>$('cameraPhotoInput').click());
+  $('chooseCameraVideo')?.addEventListener('click',()=>$('cameraVideoInput').click());
+  $('cameraPhotoInput')?.addEventListener('change',e=>{chooseCameraMedia(e.target.files?.[0],'photo');e.target.value='';});
+  $('cameraVideoInput')?.addEventListener('change',e=>{chooseCameraMedia(e.target.files?.[0],'video');e.target.value='';});
+  $('returnLiveCamera')?.addEventListener('click',()=>{
+    selectedFile=null;
+    clearPreview();
+    updateCameraUI(!!stream);
+    $('stageLabel').textContent=stream?'Live camera is running':'Start the camera to see a live preview';
+    $('uploadMedia').disabled=true;
+    $('mediaShareLink').classList.add('hidden');
+    setStatus('mediaValue','Live camera selected');
+    toast(stream?'Returned to live camera':'Media preview cleared');
+  });
   $('uploadMedia').addEventListener('click',async()=>{
     const file=selectedFile; if(!file){toast('Choose a file first');return;}
     const button=$('uploadMedia'); button.disabled=true; $('mediaShareLink').classList.add('hidden'); $('uploadStatus').textContent='Preparing secure upload…';
