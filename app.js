@@ -300,11 +300,11 @@
     if(call.meterFrame)cancelAnimationFrame(call.meterFrame);call.meterFrame=0;if(call.audioOutputTrack){call.audioOutputTrack.stop();call.audioOutputTrack=null;}if(call.audioContext){await call.audioContext.close().catch(()=>{});call.audioContext=null;}
     call.audioSource=null;call.audioAnalyser=null;call.audioDestination=null;call.miaDirectConnected=false;$('miaMeterBar').style.width='0%';$('miaMicState').textContent='Not started';$('miaRtcState').textContent='Not connected';
   }
-  const callTimer=document.createElement('span'); callTimer.id='callDuration'; callTimer.className='record-status'; callTimer.textContent='00:00'; callTimer.setAttribute('aria-label','Call duration');
+  const callTimer=document.createElement('span'); callTimer.id='callDuration'; callTimer.className='record-status'; callTimer.textContent='Duration · 00:00'; callTimer.setAttribute('aria-label','Call duration');
   const callVoice=document.createElement('p'); callVoice.id='callVoiceStatus'; callVoice.className='microcopy'; callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
   $('callStatus').parentElement.insertBefore(callVoice,$('callStatus'));
   $('callStatus').parentElement.insertBefore(callTimer,$('callStatus'));
-  function renderCallDuration(){const seconds=call.connectedAt?Math.floor((Date.now()-call.connectedAt)/1000):0;callTimer.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+  function renderCallDuration(){const seconds=call.connectedAt?Math.floor((Date.now()-call.connectedAt)/1000):0;callTimer.textContent='Duration · '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
   function startCallDuration(){if(call.connectedAt)return;call.connectedAt=Date.now();renderCallDuration();call.timer=setInterval(renderCallDuration,1000);}
   function resetCallDuration(){if(call.timer)clearInterval(call.timer);call.timer=null;call.connectedAt=0;renderCallDuration();}
   const callStatus = (message) => { $('callStatus').textContent = message; };
@@ -325,8 +325,8 @@
       const state=call.pc?.connectionState;
       if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');startCallDuration();}
       else if(state==='connecting'){callStatus('Connecting media…');callBadge('Connecting');}
-      else if(state==='failed'){callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');}
-      else if(state==='disconnected'){callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');}
+      else if(state==='failed'){resetCallDuration();callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');}
+      else if(state==='disconnected'){resetCallDuration();callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');}
     };
     const outgoingAudio=await createMiaCallAudioTrack();
     call.local.getVideoTracks().forEach(track=>call.pc.addTrack(track,call.local));
@@ -352,7 +352,7 @@
       else call.pendingIce.push(message.candidate);
       return;
     }
-    if(message.type==='peer-left'){callStatus('The other person left the call. You can keep the room open or end it.');callBadge('Peer left');$('remoteCallVideo').srcObject=null;return;}
+    if(message.type==='peer-left'){resetCallDuration();callStatus('The other person ended the call.');callBadge('Peer left');$('remoteCallVideo').srcObject=null;$('remoteCallAudio').pause();$('remoteCallAudio').srcObject=null;return;}
     if(message.type==='room-full'){callStatus('This room already has two participants.');callBadge('Room full','bad');await endCall(false);return;}
     if(message.type==='error'){callStatus(message.message||'Call signaling error');callBadge('Error','bad');}
   }
@@ -409,7 +409,7 @@
     $('pickupStandbyCall').disabled=true;
     $('pickupStandbyCall').textContent='Connecting…';
     callStatus('Answering call · requesting microphone and camera permission…');
-    startCall().then(()=>{if($('endCall').disabled){$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}});
+    startCall().then(()=>{if(!$('endCall').disabled){$('standbyIncoming').hidden=true;}else{$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}});
   });
   $('endCall').addEventListener('click',()=>endCall(true));
   $('toggleCallMic').addEventListener('click',()=>{
