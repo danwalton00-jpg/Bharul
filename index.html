@@ -25,13 +25,16 @@
         <button class="btn danger caller-end" id="endCall" disabled>■ &nbsp; End Call</button>
         <span id="callStatus" class="caller-call-status" role="status" aria-live="polite">Not in a call</span>
       </div>
-      <nav class="caller-feature-bar bharul-five-bar" aria-label="Bharul main features">
-        <a href="#callerPhoneFeature">☎ <span>Phone Call</span></a>
-        <a href="#callerCameraFeature">▣ <span>Camera, Media &amp; AI Editor</span></a>
-        <a href="#callerWebsiteFeature">◎ <span>Open Another Website</span></a>
-        <a href="#callerVoiceFeature">◖ <span>Mia Voice / Microphone Setup</span></a>
-        <a href="#callerToolsFeature">⚙ <span>Call Controls &amp; Video</span></a>
-      </nav>
+      <section class="bharul-app-launcher" aria-label="Bharul apps">
+        <div class="bharul-apps-heading"><span class="eyebrow">YOUR BHARUL APPS</span><h2>Open a workspace</h2><p>Each tool opens independently. You do not need to be in a call.</p></div>
+        <nav class="caller-feature-bar bharul-five-bar" aria-label="Bharul apps">
+          <a href="#callerPhoneFeature"><span class="bharul-app-icon">☎</span><span>Phone Call</span></a>
+          <a href="#callerCameraFeature"><span class="bharul-app-icon">▣</span><span>Camera, Media &amp; AI Editor</span></a>
+          <a href="#callerWebsiteFeature"><span class="bharul-app-icon">◎</span><span>Open Another Website</span></a>
+          <a href="#callerVoiceFeature"><span class="bharul-app-icon">◖</span><span>Mia Voice / Microphone Setup</span></a>
+          <a href="#callerToolsFeature"><span class="bharul-app-icon">⚙</span><span>Call Controls &amp; Video</span></a>
+        </nav>
+      </section>
       <details class="caller-feature" id="callerCameraFeature"><summary><span>Camera, media &amp; AI editor</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="workspace">
       <div class="panel stage-panel">
         <div class="panel-head"><div><span class="eyebrow">LIVE WORKSPACE</span><h2>Preview</h2></div><span id="cameraBadge" class="status neutral">Camera off</span></div>
