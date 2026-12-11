@@ -304,9 +304,9 @@
   const callVoice=document.createElement('p'); callVoice.id='callVoiceStatus'; callVoice.className='microcopy'; callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
   $('callStatus').parentElement.insertBefore(callVoice,$('callStatus'));
   $('callStatus').parentElement.insertBefore(callTimer,$('callStatus'));
-  function renderCallDuration(){const seconds=call.connectedAt?Math.floor((Date.now()-call.connectedAt)/1000):0;callTimer.textContent='Duration · '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
-  function startCallDuration(){if(call.connectedAt)return;call.connectedAt=Date.now();renderCallDuration();call.timer=setInterval(renderCallDuration,1000);}
-  function resetCallDuration(){if(call.timer)clearInterval(call.timer);call.timer=null;call.connectedAt=0;renderCallDuration();}
+  function renderCallDuration(){const seconds=call.connectedAt?Math.floor((Date.now()-call.connectedAt)/1000):0;callTimer.textContent='Duration · '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');const live=$('receiverLiveDuration');if(live)live.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');}
+  function startCallDuration(){if(call.connectedAt)return;call.connectedAt=Date.now();renderCallDuration();call.timer=setInterval(()=>{renderCallDuration();const live=$('receiverLiveDuration');if(live)live.textContent=callTimer.textContent.replace('Duration · ','');},1000);const live=$('receiverLiveDuration');if(live)live.textContent='00:00';}
+  function resetCallDuration(){if(call.timer)clearInterval(call.timer);call.timer=null;call.connectedAt=0;renderCallDuration();const live=$('receiverLiveDuration');if(live)live.textContent='00:00';}
   const callStatus = (message) => { $('callStatus').textContent = message; };
   const callBadge = (message, kind='neutral') => { $('callBadge').textContent=message; $('callBadge').className='status '+kind; };
   const callSend = (payload) => {
@@ -323,10 +323,10 @@
     call.pc.ontrack=e=>{const remote=$('remoteCallVideo'),remoteAudio=$('remoteCallAudio');if(e.streams[0]){remote.srcObject=e.streams[0];remote.muted=true;remoteAudio.srcObject=e.streams[0];remoteAudio.play().catch(()=>callStatus('Tap Speaker 🔊 to start call audio.'));}callStatus('Connected · live media received');callBadge('Connected','good');};
     call.pc.onconnectionstatechange=()=>{
       const state=call.pc?.connectionState;
-      if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');startCallDuration();}
-      else if(state==='connecting'){callStatus('Connecting media…');callBadge('Connecting');}
-      else if(state==='failed'){resetCallDuration();callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');}
-      else if(state==='disconnected'){resetCallDuration();callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');}
+      if(state==='connected'){callStatus('Call connected · live');callBadge('Connected','good');startCallDuration();if(document.body.classList.contains('receiver-mode')){ $('standbyIncoming').hidden=true;$('receiverLiveScreen').hidden=false;$('receiverLiveTitle').textContent='Call connected';$('receiverLiveStatus').textContent='Live call with +1 229 809 1931';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}}
+      else if(state==='connecting'){callStatus('Connecting media…');callBadge('Connecting');if(document.body.classList.contains('receiver-mode')){$('receiverLiveScreen').hidden=true;$('standbyIncoming').hidden=false;$('standbyIncoming').querySelector('p').textContent='Connecting to the caller. Please wait…';}}
+      else if(state==='failed'){resetCallDuration();callStatus('Connection failed. A TURN relay may be required on this network.');callBadge('Connection issue','bad');if(document.body.classList.contains('receiver-mode')){$('receiverLiveScreen').hidden=true;$('standbyIncoming').hidden=false;$('standbyIncoming').querySelector('p').textContent='Could not connect. Check your network and try Answer again.';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}}
+      else if(state==='disconnected'){resetCallDuration();callStatus('Connection interrupted. Waiting for network recovery…');callBadge('Reconnecting');if(document.body.classList.contains('receiver-mode')){$('receiverLiveTitle').textContent='Reconnecting…';$('receiverLiveStatus').textContent='The connection was interrupted';$('receiverLiveScreen').hidden=false;}}
     };
     const outgoingAudio=await createMiaCallAudioTrack();
     call.local.getVideoTracks().forEach(track=>call.pc.addTrack(track,call.local));
@@ -352,7 +352,7 @@
       else call.pendingIce.push(message.candidate);
       return;
     }
-    if(message.type==='peer-left'){resetCallDuration();callStatus('The other person ended the call.');callBadge('Peer left');$('remoteCallVideo').srcObject=null;$('remoteCallAudio').pause();$('remoteCallAudio').srcObject=null;return;}
+    if(message.type==='peer-left'){resetCallDuration();callStatus('The other person ended the call.');callBadge('Peer left');$('remoteCallVideo').srcObject=null;$('remoteCallAudio').pause();$('remoteCallAudio').srcObject=null;if(document.body.classList.contains('receiver-mode')){resetCallDuration();$('receiverLiveTitle').textContent='Call ended';$('receiverLiveStatus').textContent='The other person has left the call';$('receiverLiveScreen').hidden=false;$('receiverLiveEnd').textContent='Close';}return;}
     if(message.type==='room-full'){callStatus('This room already has two participants.');callBadge('Room full','bad');await endCall(false);return;}
     if(message.type==='error'){callStatus(message.message||'Call signaling error');callBadge('Error','bad');}
   }
@@ -401,7 +401,7 @@
     $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('toggleCallSpeaker').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;$('remoteCallAudio').pause();$('remoteCallAudio').srcObject=null;
     $('startCall').disabled=false;$('miaVoiceEnabled').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
     callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. ElevenLabs voice conversion is optional and experimental.';
-    callStatus('Not in a call');callBadge('Ready');
+    callStatus('Not in a call');callBadge('Ready');if(document.body.classList.contains('receiver-mode')){$('receiverLiveScreen').hidden=true;$('standbyIncoming').hidden=false;$('standbyIncoming').querySelector('p').textContent='Incoming Bharul browser call. Tap Answer to connect. Allow microphone access when Safari asks.';$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';$('receiverLiveEnd').textContent='End Call';}
   }
   $('startCall').addEventListener('click',startCall);
   $('pickupStandbyCall')?.addEventListener('click',()=>{
@@ -409,9 +409,10 @@
     $('pickupStandbyCall').disabled=true;
     $('pickupStandbyCall').textContent='Connecting…';
     callStatus('Answering call · requesting microphone and camera permission…');
-    startCall().then(()=>{if(!$('endCall').disabled){$('standbyIncoming').hidden=true;}else{$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}});
+    startCall().then(()=>{if($('endCall').disabled){$('pickupStandbyCall').disabled=false;$('pickupStandbyCall').textContent='Answer';}else{$('standbyIncoming').querySelector('p').textContent='Connecting to caller…';}});
   });
   $('endCall').addEventListener('click',()=>endCall(true));
+  $('receiverLiveEnd')?.addEventListener('click',()=>{if($('receiverLiveEnd').textContent==='Close'){endCall(false);return;}endCall(true);});
   $('toggleCallMic').addEventListener('click',()=>{
     if(!call.local)return;call.muted=!call.muted;call.local.getAudioTracks().forEach(t=>t.enabled=!call.muted);if(call.audioOutputTrack)call.audioOutputTrack.enabled=!call.muted;
     $('toggleCallMic').textContent=call.muted?'Unmute microphone':'Mute microphone';
