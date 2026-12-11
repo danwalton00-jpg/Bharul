@@ -67,7 +67,7 @@
   $('browserAudioLoop').addEventListener('change',e=>{ $('browserAudioPreview').loop=e.target.checked;if(window.BharulCallAudio)window.BharulCallAudio.loop=e.target.checked;});
   $('browserUseAudio').addEventListener('change',e=>{
     if(!audioUrl){e.target.checked=false;toast('Upload an audio file first.');return;}
-    window.BharulCallAudio={enabled:e.target.checked,url:audioUrl,loop:$('browserAudioLoop').checked};
+    window.BharulCallAudio={enabled:e.target.checked,url:audioUrl,loop:$('browserAudioLoop').checked};if($('miaVoiceEnabled'))$('miaVoiceEnabled').checked=false;
     $('browserAudioStatus').textContent=e.target.checked?'Uploaded audio selected for the next Bharul call.':'The iPhone microphone will be used for the next call.';
     toast(e.target.checked?'Uploaded audio selected for next call':'Using iPhone microphone');
   });
