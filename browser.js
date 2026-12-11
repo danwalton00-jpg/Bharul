@@ -73,3 +73,22 @@
   });
   window.addEventListener('beforeunload',()=>{if(selectedMediaUrl)URL.revokeObjectURL(selectedMediaUrl);if(audioUrl)URL.revokeObjectURL(audioUrl);});
 })();
+  // Website is a standalone full-page workspace; it does not require an active call.
+  const websiteFeature=document.getElementById('callerWebsiteFeature');
+  const websiteNav=[...document.querySelectorAll('.caller-feature-bar a')].find(a=>a.getAttribute('href')==='#callerWebsiteFeature');
+  function openWebsiteWorkspace(){
+    if(!websiteFeature)return;
+    websiteFeature.classList.add('website-fullscreen');
+    websiteFeature.open=true;
+    document.body.classList.add('bharul-browser-open');
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  function closeWebsiteWorkspace(){
+    if(!websiteFeature)return;
+    websiteFeature.classList.remove('website-fullscreen');
+    websiteFeature.open=false;
+    document.body.classList.remove('bharul-browser-open');
+  }
+  websiteNav?.addEventListener('click',event=>{event.preventDefault();openWebsiteWorkspace();});
+  document.getElementById('browserFullClose')?.addEventListener('click',closeWebsiteWorkspace);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&websiteFeature?.classList.contains('website-fullscreen'))closeWebsiteWorkspace();});
