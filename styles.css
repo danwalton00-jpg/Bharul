@@ -101,3 +101,54 @@ body.receiver-mode #receiverLiveStatus{font-size:18px;color:#20243a}
 body.receiver-mode #receiverLiveDuration{font-size:48px;color:#090d18;font-weight:800;margin:8px 0 14px}
 body.receiver-mode .receiver-live-end{min-width:220px;min-height:58px;border-radius:30px;background:#f32645;border-color:#f32645;color:#fff;font-size:19px;font-weight:800}
 body.receiver-mode #callStatus,body.receiver-mode #callDuration{display:none!important}
+
+
+/* Single-screen caller home with expandable feature drawers */
+body.caller-call-mode{min-height:100svh;background:#f5f4fb;color:#16142b}
+body.caller-call-mode .topbar{height:62px;padding:0 18px}
+body.caller-call-mode .shell{width:min(100%,620px);max-width:620px;min-height:calc(100svh - 62px);margin:auto;padding:14px 14px 24px;display:flex;flex-direction:column;gap:10px}
+body.caller-call-mode .call-panel{width:100%;margin:0 auto;padding:16px;border-radius:22px;box-shadow:0 10px 35px #30205b12}
+body.caller-call-mode .call-panel>.panel-head{margin-bottom:10px}
+body.caller-call-mode .call-panel>.panel-head h2{font-size:22px}
+body.caller-call-mode .caller-setup-card{gap:9px}
+body.caller-call-mode .caller-ready{padding:9px;font-size:17px}
+body.caller-call-mode .call-field-label{margin:1px 0 -5px}
+body.caller-call-mode .room-code-row,body.caller-call-mode .receiver-link-row{padding:6px 8px;border-radius:12px}
+body.caller-call-mode .room-code-row input{font-size:16px}
+body.caller-call-mode .icon-copy{height:36px;flex-basis:36px}
+body.caller-call-mode .caller-start{min-height:52px;font-size:19px}
+body.caller-call-mode .caller-progress{padding:10px;font-size:15px}
+body.caller-call-mode .caller-end{min-height:44px}
+body.caller-call-mode .caller-feature-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:2px 0}
+body.caller-call-mode .caller-feature-bar a{display:flex;align-items:center;justify-content:center;min-height:42px;padding:7px 4px;border-radius:11px;background:#eee9ff;border:1px solid #ddd4ff;color:#4b22b5;text-decoration:none;text-align:center;font-size:10px;font-weight:800;line-height:1.2}
+body.caller-call-mode .caller-feature{display:block;border:1px solid #e2def0;background:#fff;border-radius:14px;overflow:hidden;color:#211d36}
+body.caller-call-mode .caller-feature>summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:10px 13px;cursor:pointer;list-style:none;font-size:12px;font-weight:800;color:#37216f}
+body.caller-call-mode .caller-feature>summary::-webkit-details-marker{display:none}
+body.caller-call-mode .caller-feature[open]>summary{border-bottom:1px solid #ece8f5;background:#faf9ff}
+body.caller-call-mode .feature-chevron{font-size:18px;transition:transform .2s}
+body.caller-call-mode .caller-feature[open] .feature-chevron{transform:rotate(180deg)}
+body.caller-call-mode .caller-feature-content{padding:10px;max-height:60svh;overflow:auto}
+body.caller-call-mode .caller-feature-content .workspace{display:grid;grid-template-columns:1fr;gap:10px}
+body.caller-call-mode .caller-feature-content .side-column{display:grid;grid-template-columns:1fr;gap:10px}
+body.caller-call-mode .caller-feature-content .panel{margin:0;padding:13px}
+body.caller-call-mode .caller-feature-content .stage{height:220px}
+body.caller-call-mode .caller-feature-content .call-videos{display:grid!important}
+body.caller-call-mode .caller-feature-content .call-controls{display:flex!important}
+body.caller-call-mode .caller-feature-content .mia-voice-card{display:block!important}
+body.caller-call-mode .caller-feature-content .microcopy{color:#697386}
+body.caller-call-mode .caller-feature-content .panel-head h2{color:#201b35}
+body.caller-call-mode .caller-feature-content .panel-head .eyebrow{color:#6e52b6}
+body.caller-call-mode .caller-feature-content .sub{color:#657087}
+body.caller-call-mode .caller-feature-content .diagnosis{background:#f4f0ff;border-color:#ddd3ff}
+body.caller-call-mode .caller-feature-content .diagnosis b{color:#4c2b9b}
+body.caller-call-mode .caller-feature-content .diagnosis p{color:#5e5870}
+body.caller-call-mode .caller-feature-content .checks li{color:#4f5362}
+body.caller-call-mode .caller-feature-content .checks li b{color:#565d70}
+body.caller-call-mode .caller-feature-content .pose-panel textarea,body.caller-call-mode .caller-feature-content .site-row input,body.caller-call-mode .caller-feature-content .room-code-row input{color:#211d36;background:#faf9ff}
+body.caller-call-mode .caller-feature-content .btn{color:#33265a}
+body.caller-call-mode .caller-feature-content .btn.primary{color:#fff}
+body.caller-call-mode .caller-feature-content .btn.danger{color:#a21c37}
+body.caller-call-mode .call-panel>p{display:none!important}
+body.caller-call-mode .caller-call-status{color:#55536a}
+body.caller-call-mode footer{display:none}
+@media(max-width:420px){body.caller-call-mode .shell{padding:10px 10px 18px;gap:8px}body.caller-call-mode .call-panel{padding:13px}.caller-feature-bar a{font-size:9px!important;min-height:39px!important}}
