@@ -114,8 +114,9 @@ function editImage(req,res){
 const server=http.createServer(async(req,res)=>{
   if(await auth.handle(req,res))return;
   const pathnameForAuth=(()=>{try{return new URL(req.url,'https://bharul.invalid').pathname;}catch{return '';}})();
-  const publicPaths=new Set(['/login.html','/login.css','/login.js']);
-  if(pathnameForAuth!=='/health'&&!publicPaths.has(pathnameForAuth)&&!auth.session(req)){
+  const publicPaths=new Set(['/login.html','/login.css','/login.js','/Join-call-with/+12298091931','/Join-call-with/+12298091931/']);
+  const publicAsset=/^\/(?:styles\.css|app\.js|receiver-call-controls\.js|config\.js|manifest\.webmanifest|favicon\.ico|icons\/[^/]+)$/.test(pathnameForAuth);
+  if(pathnameForAuth!=='/health'&&!publicPaths.has(pathnameForAuth)&&!publicAsset&&!auth.session(req)){
     if(req.method==='GET'||req.method==='HEAD'){res.writeHead(302,{Location:'/login.html','Cache-Control':'no-store'});return res.end();}
     return json(res,401,{error:'Sign in required.'});
   }
@@ -132,7 +133,7 @@ const server=http.createServer(async(req,res)=>{
   fs.stat(file,(err,stat)=>{if(err||!stat.isFile())return json(res,404,{error:'Not found'});res.writeHead(200,{'content-type':MIME[path.extname(file)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','cache-control':path.basename(file)==='index.html'||path.basename(file)==='config.js'?'no-store':'public, max-age=3600'});fs.createReadStream(file).pipe(res);});
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:16*1024,perMessageDeflate:false});
-server.on('upgrade',(req,socket,head)=>{if(!auth.session(req)){socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');socket.destroy();return;}if(!originAllowed(req)){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}const ip=req.socket.remoteAddress||'unknown';if((socketsByIp.get(ip)||0)>=MAX_CONNECTIONS_PER_IP){socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');socket.destroy();return;}if(new URL(req.url,'http://localhost').pathname!=='/signal'){socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>{ws.clientIp=ip;wss.emit('connection',ws,req);});});
+server.on('upgrade',(req,socket,head)=>{const receiverAccess=(()=>{try{const u=new URL(req.url,'http://localhost');return u.pathname==='/signal'&&u.searchParams.get('receiver')==='1';}catch{return false;}})();if(!auth.session(req)&&!receiverAccess){socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');socket.destroy();return;}if(!originAllowed(req)){socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');socket.destroy();return;}const ip=req.socket.remoteAddress||'unknown';if((socketsByIp.get(ip)||0)>=MAX_CONNECTIONS_PER_IP){socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n');socket.destroy();return;}if(new URL(req.url,'http://localhost').pathname!=='/signal'){socket.write('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n');socket.destroy();return;}wss.handleUpgrade(req,socket,head,ws=>{ws.clientIp=ip;wss.emit('connection',ws,req);});});
 function send(ws,data){if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data));}
 function leave(ws){const room=ws.room;if(!room)return;const peers=rooms.get(room);if(peers){peers.delete(ws);for(const peer of peers)send(peer,{type:'peer-left'});if(!peers.size)rooms.delete(room);}ws.room=null;}
 function closeWith(ws,code,reason){try{ws.close(code,reason);}catch{}}
