@@ -51,7 +51,17 @@
       </div>
       <aside class="side-column">
         <div class="panel media-panel"><div class="panel-head"><div><span class="eyebrow">YOUR FILES</span><h2>Personal media</h2></div><span class="file-icon">↥</span></div>
-          <label class="upload-zone" for="mediaInput"><span class="upload-icon">＋</span><b>Choose photos, videos, or audio</b><small>JPG, PNG, WEBP, MP4, MOV, MP3, WAV, M4A and supported formats</small><input id="mediaInput" type="file" accept="image/*,video/*,audio/*" multiple></label>
+          <div class="safari-camera-upload" aria-label="Safari camera media source">
+            <div class="safari-camera-upload-head"><b>Safari camera media source</b><small>Choose a photo or video to display in the Bharul camera preview.</small></div>
+            <div class="safari-camera-upload-actions">
+              <button class="btn primary" id="chooseCameraPhoto" type="button">＋ Upload photo</button>
+              <button class="btn primary" id="chooseCameraVideo" type="button">▶ Upload video</button>
+              <button class="btn" id="returnLiveCamera" type="button">Return to live camera</button>
+            </div>
+            <input id="cameraPhotoInput" class="sr-only" type="file" accept="image/*">
+            <input id="cameraVideoInput" class="sr-only" type="file" accept="video/*">
+            <label class="upload-zone" for="mediaInput"><span class="upload-icon">＋</span><b>Choose multiple media files</b><small>JPG, PNG, WEBP, MP4, MOV, MP3, WAV, M4A and supported formats</small><input id="mediaInput" type="file" accept="image/*,video/*,audio/*" multiple></label>
+          </div>
           <div id="mediaList" class="media-list"><p class="muted">No media selected yet.</p></div>
           <div class="media-actions"><button class="btn primary" id="uploadMedia" disabled>Upload selected media</button><button class="btn" id="clearMedia" disabled>Clear selection</button><button class="btn" id="hideMedia" disabled>Hide media</button></div><p id="uploadStatus" class="microcopy" role="status" aria-live="polite">Local preview works. Configure Cloudflare R2 to enable persistent uploads.</p><a id="mediaShareLink" class="btn download-btn hidden" target="_blank" rel="noopener">Open 7-day media link</a>
         </div>
