@@ -441,12 +441,12 @@
     catch{callStatus('Copy unavailable. Send receiver this link: '+invite.href+' · Room code: '+standbyRoomCode);}
   });
   const initialRoom=new URLSearchParams(location.search).get('room');
-  const standbyRoomCode='caller-12298091931';
+  const standbyRoomCode='caller/+12298091931';
   const standbyCallerPath='/Join-call-with/+12298091931';
   if(location.pathname===standbyCallerPath||location.pathname===standbyCallerPath+'/'){
     document.body.classList.add('receiver-mode');
     $('standbyIncoming').hidden=false;
-    $('callRoom').value='caller-12298091931';
+    $('callRoom').value=standbyRoomCode;
     document.title='Bharul call · +1 229 809 1931';
     const callHeading=$('standbyIncoming').querySelector('b');if(callHeading)callHeading.textContent='Bharul · +1 229 809 1931';
   }
