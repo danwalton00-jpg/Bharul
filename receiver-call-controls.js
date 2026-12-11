@@ -13,9 +13,9 @@
     incomingPanel.hidden = true;
     const status = document.getElementById('callStatus');
     const badge = document.getElementById('callBadge');
-    if (status) status.textContent = 'Call declined';
+    if (status) status.textContent = 'Call ended';
     if (badge) {
-      badge.textContent = 'Declined';
+      badge.textContent = 'Call ended';
       badge.className = 'status neutral';
     }
   });
