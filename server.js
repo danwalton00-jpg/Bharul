@@ -127,7 +127,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.method==='GET'&&req.url==='/ice-config'){if(!originAllowed(req))return json(res,403,{error:'Origin not allowed'});return json(res,200,{iceServers},{'access-control-allow-origin':req.headers.origin,vary:'Origin'});}
   if(req.method!=='GET')return json(res,405,{error:'Method not allowed'},{allow:'GET, POST'});
   let pathname;try{pathname=new URL(req.url,'http://localhost').pathname;}catch{return json(res,400,{error:'Invalid URL'});}
-  let requested;try{requested=pathname==='/'?'/index.html':decodeURIComponent(pathname);}catch{return json(res,400,{error:'Invalid path'});}
+  let requested;try{requested=pathname==='/'||pathname==='/Caller+12298091931/pick-call-and-answer/'?'/index.html':decodeURIComponent(pathname);}catch{return json(res,400,{error:'Invalid path'});}
   const file=path.resolve(__dirname,'.'+requested);if(!file.startsWith(path.resolve(__dirname)+path.sep))return json(res,400,{error:'Invalid path'});
   fs.stat(file,(err,stat)=>{if(err||!stat.isFile())return json(res,404,{error:'Not found'});res.writeHead(200,{'content-type':MIME[path.extname(file)]||'application/octet-stream','x-content-type-options':'nosniff','referrer-policy':'strict-origin-when-cross-origin','cache-control':path.basename(file)==='index.html'||path.basename(file)==='config.js'?'no-store':'public, max-age=3600'});fs.createReadStream(file).pipe(res);});
 });
