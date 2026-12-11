@@ -14,7 +14,7 @@
     <section class="panel website-panel call-panel">
       <div class="panel-head"><div><span class="eyebrow">LIVE WEBRTC CALLING</span><h2>Phone call</h2></div><span id="callBadge" class="status neutral">Ready</span></div>
       <p class="sub small">Start a real one-to-one browser call. Share the room link with the other person. Both people must keep Bharul open and allow microphone/camera access.</p>
-      <div class="caller-setup-card">
+      <div class="caller-setup-card" id="callerPhoneFeature">
         <div class="caller-ready"><span class="ready-dot"></span><strong id="callerReadyText">Ready to Call</strong></div>
         <label class="call-field-label" for="callRoom">Room Code</label>
         <div class="room-code-row"><input id="callRoom" maxlength="40" autocomplete="off" readonly value="caller/+12298091931" aria-label="Caller room code"><button class="icon-copy" id="copyRoomCode" type="button" aria-label="Copy room code">▢</button></div>
@@ -25,11 +25,12 @@
         <button class="btn danger caller-end" id="endCall" disabled>■ &nbsp; End Call</button>
         <span id="callStatus" class="caller-call-status" role="status" aria-live="polite">Not in a call</span>
       </div>
-      <nav class="caller-feature-bar" aria-label="Bharul caller features">
-        <a href="#callerCameraFeature">Camera &amp; media</a>
-        <a href="#callerWebsiteFeature">Website</a>
-        <a href="#callerVoiceFeature">Mia Voice</a>
-        <a href="#callerToolsFeature">Call controls</a>
+      <nav class="caller-feature-bar bharul-five-bar" aria-label="Bharul main features">
+        <a href="#callerPhoneFeature">☎ <span>Phone Call</span></a>
+        <a href="#callerCameraFeature">▣ <span>Camera, Media &amp; AI Editor</span></a>
+        <a href="#callerWebsiteFeature">◎ <span>Open Another Website</span></a>
+        <a href="#callerVoiceFeature">◖ <span>Mia Voice / Microphone Setup</span></a>
+        <a href="#callerToolsFeature">⚙ <span>Call Controls &amp; Video</span></a>
       </nav>
       <details class="caller-feature" id="callerCameraFeature"><summary><span>Camera, media &amp; AI editor</span><span class="feature-chevron">⌄</span></summary><div class="caller-feature-content"><section class="workspace">
       <div class="panel stage-panel">
