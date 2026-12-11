@@ -204,7 +204,7 @@
   updateCameraUI(false); runChecks();
 
   // Real one-to-one WebRTC calling, using the existing /signal WebSocket and /ice-config endpoint.
-  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0 };
+  const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, speakerMuted:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0 };
   let miaPreviewStream=null,miaPreviewContext=null,miaPreviewFrame=0;
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   function miaStatus(message,badge='Standby',kind='neutral'){$('miaVoiceMessage').textContent=message;$('miaVoiceBadge').textContent=badge;$('miaVoiceBadge').className='status '+kind;}
@@ -253,7 +253,7 @@
     call.pc=new RTCPeerConnection({iceServers:config.iceServers||[{urls:'stun:stun.l.google.com:19302'}]});
     call.pendingIce=[];
     call.pc.onicecandidate=e=>{if(e.candidate && call.ws?.readyState===WebSocket.OPEN)callSend({type:'ice-candidate',candidate:e.candidate.toJSON()});};
-    call.pc.ontrack=e=>{const remote=$('remoteCallVideo');if(e.streams[0])remote.srcObject=e.streams[0];callStatus('Connected · live media received');callBadge('Connected','good');};
+    call.pc.ontrack=e=>{const remote=$('remoteCallVideo');if(e.streams[0])remote.srcObject=e.streams[0];remote.muted=call.speakerMuted;callStatus('Connected · live media received');callBadge('Connected','good');};
     call.pc.onconnectionstatechange=()=>{
       const state=call.pc?.connectionState;
       if(state==='connected'){callStatus('Connected · encrypted peer-to-peer media');callBadge('Connected','good');startCallDuration();}
@@ -314,7 +314,7 @@
       call.ws.addEventListener('message',async event=>{try{await handleCallSignal(JSON.parse(event.data));}catch(err){console.error(err);callStatus('Call setup error: '+err.message);callBadge('Error','bad');}});
       call.ws.addEventListener('close',()=>{if(call.pc)callStatus('Signaling connection closed.');});
       callSend({type:'join',room});
-      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;
+      $('toggleCallMic').disabled=false;$('toggleCallCamera').disabled=false;$('toggleCallSpeaker').disabled=false;$('endCall').disabled=false;$('copyCallLink').disabled=false;call.speakerMuted=false;$('remoteCallVideo').muted=false;$('toggleCallSpeaker').textContent='Speaker off';
       $('toggleCallMic').textContent='Mute microphone';$('toggleCallCamera').textContent='Turn camera off';
       const invite=new URL(location.href);invite.searchParams.set('room',room);history.replaceState(null,'',invite.href);
       callStatus('Room created · share the invite link');callBadge('Waiting');
@@ -330,7 +330,7 @@
     if(call.local){call.local.getTracks().forEach(track=>track.stop());call.local=null;}
     await stopMiaCallAudio();
     $('localCallVideo').srcObject=null;$('remoteCallVideo').srcObject=null;
-    $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;
+    $('toggleCallMic').disabled=true;$('toggleCallCamera').disabled=true;$('toggleCallSpeaker').disabled=true;$('endCall').disabled=true;$('copyCallLink').disabled=true;call.speakerMuted=false;$('remoteCallVideo').muted=false;$('toggleCallSpeaker').textContent='Speaker off';
     $('startCall').disabled=false;call.pendingIce=[];call.muted=false;call.cameraOff=false;resetCallDuration();
     callVoice.textContent='Voice path: Safari microphone → encrypted WebRTC audio. HeyGen live voice conversion is not connected.';
     callStatus('Not in a call');callBadge('Ready');
@@ -344,6 +344,11 @@
   $('toggleCallCamera').addEventListener('click',()=>{
     if(!call.local)return;call.cameraOff=!call.cameraOff;call.local.getVideoTracks().forEach(t=>t.enabled=!call.cameraOff);
     $('toggleCallCamera').textContent=call.cameraOff?'Turn camera on':'Turn camera off';
+  });
+  $('toggleCallSpeaker').addEventListener('click',()=>{
+    call.speakerMuted=!call.speakerMuted;$('remoteCallVideo').muted=call.speakerMuted;
+    $('toggleCallSpeaker').textContent=call.speakerMuted?'Speaker on':'Speaker off';
+    callStatus(call.speakerMuted?'Received call audio muted':'Received call audio playing');
   });
   $('copyCallLink').addEventListener('click',async()=>{
     const invite=new URL(location.href);invite.searchParams.set('room',call.room);
