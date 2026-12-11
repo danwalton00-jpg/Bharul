@@ -274,7 +274,7 @@
 
   // Real one-to-one WebRTC calling, using the existing /signal WebSocket and /ice-config endpoint.
   const call = { ws:null, pc:null, local:null, room:'', muted:false, cameraOff:false, pendingIce:[], connectedAt:0, timer:null, audioContext:null, audioSource:null, audioAnalyser:null, audioDestination:null, audioOutputTrack:null, meterFrame:0, miaVoiceEnabled:false, miaStopRequested:false, miaRecorder:null, miaAbortController:null, miaLoopPromise:null, miaNextStart:0, miaDirectConnected:false, miaConvertedOnce:false };
-  let miaPreviewStream=null,miaPreviewContext=null,miaPreviewFrame=0,miaPreviewAudioUrl=null;
+  let miaPreviewStream=null,miaPreviewContext=null,miaPreviewFrame=0,miaPreviewAudioUrl=null,miaPreviewRecorder=null,miaPreviewAbort=null,miaPreviewRun=0;
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   function miaStatus(message,badge='Standby',kind='neutral'){$('miaVoiceMessage').textContent=message;$('miaVoiceBadge').textContent=badge;$('miaVoiceBadge').className='status '+kind;}
   function meterLoop(analyser,preview=false){
@@ -282,34 +282,47 @@
     const loop=()=>{tick();if(preview)miaPreviewFrame=requestAnimationFrame(loop);else call.meterFrame=requestAnimationFrame(loop);};loop();
   }
   function stopMiaPreview(){
+    miaPreviewRun++;
+    if(miaPreviewAbort){miaPreviewAbort.abort();miaPreviewAbort=null;}
+    if(miaPreviewRecorder&&miaPreviewRecorder.state!=='inactive'){try{miaPreviewRecorder.stop();}catch{}}
+    miaPreviewRecorder=null;
     if(miaPreviewFrame)cancelAnimationFrame(miaPreviewFrame);miaPreviewFrame=0;
     if(miaPreviewStream){miaPreviewStream.getTracks().forEach(t=>t.stop());miaPreviewStream=null;}
     if(miaPreviewContext){miaPreviewContext.close().catch(()=>{});miaPreviewContext=null;}
     $('miaPreviewAudio').pause();
     $('miaPreviewButton').disabled=false;$('miaStopPreviewButton').disabled=true;
-    if(!call.local){$('miaMicState').textContent='Not started';$('miaMeterBar').style.width='0%';miaStatus('Microphone test stopped. Tap Test microphone again to create a fresh Mia Voice sample.');}
+    if(!call.local){$('miaMicState').textContent='Not started';$('miaRtcState').textContent='Not connected';$('miaMeterBar').style.width='0%';miaStatus('Mia Voice test stopped. Tap Start Mia Voice test to try again.');}
   }
   async function startMiaPreview(){
     if(!secure||!navigator.mediaDevices?.getUserMedia||!AudioContextClass){miaStatus('Open Bharul over HTTPS in Safari and allow microphone access.','Unavailable','bad');return;}
     if(!window.MediaRecorder){miaStatus('This Safari version cannot record the short audio clip required for Mia Voice.','Unsupported','bad');return;}
     try{
       stopMiaPreview();
+      const run=++miaPreviewRun;
+      $('miaPreviewButton').disabled=true;$('miaStopPreviewButton').disabled=false;
+      miaStatus('Allow microphone access, then speak for a few seconds. Preparing your Mia Voice test…','Requesting mic','good');
       miaPreviewStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+      if(run!==miaPreviewRun)return;
       miaPreviewContext=new AudioContextClass();await miaPreviewContext.resume();
       const source=miaPreviewContext.createMediaStreamSource(miaPreviewStream),analyser=miaPreviewContext.createAnalyser();analyser.fftSize=512;source.connect(analyser);
       $('miaMicState').textContent='Recording voice sample';$('miaPreviewButton').disabled=true;$('miaStopPreviewButton').disabled=false;
       miaStatus('Microphone detected. Recording a short sample for your saved ElevenLabs Mia Voice…','Preparing Mia Voice','good');meterLoop(analyser,true);
       const mimeType=chooseMiaRecorderMime();
-      const recorder=new MediaRecorder(miaPreviewStream,mimeType?{mimeType}:undefined),chunks=[];
+      const recorder=new MediaRecorder(miaPreviewStream,mimeType?{mimeType}:undefined),chunks=[];miaPreviewRecorder=recorder;
       recorder.addEventListener('dataavailable',e=>{if(e.data?.size)chunks.push(e.data);});
       await new Promise((resolve,reject)=>{recorder.addEventListener('error',()=>reject(new Error('Safari could not record the microphone sample.')),{once:true});recorder.addEventListener('stop',resolve,{once:true});recorder.start();setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();},2200);});
+      if(run!==miaPreviewRun)return;
+      miaPreviewRecorder=null;
       const clip=new Blob(chunks,{type:recorder.mimeType||mimeType||'audio/mp4'});
       if(!clip.size)throw new Error('Safari recorded an empty audio sample. Please try again.');
       miaStatus('Sending your short sample to ElevenLabs for Mia Voice conversion…','Converting','good');
       const form=new FormData();form.append('audio',clip,'mia-preview-clip');
-      const response=await fetch('/voice/convert',{method:'POST',body:form,cache:'no-store'});
+      const controller=new AbortController();miaPreviewAbort=controller;
+      const response=await fetch('/voice/convert',{method:'POST',body:form,cache:'no-store',credentials:'same-origin',signal:controller.signal});
+      if(miaPreviewAbort===controller)miaPreviewAbort=null;
+      if(run!==miaPreviewRun)return;
       if(!response.ok){const problem=await response.json().catch(()=>({}));throw new Error(problem.error||('ElevenLabs conversion failed ('+response.status+').'));}
-      const bytes=await response.arrayBuffer();if(!bytes.byteLength)throw new Error('ElevenLabs returned an empty audio response.');
+      const bytes=await response.arrayBuffer();if(run!==miaPreviewRun)return;if(!bytes.byteLength)throw new Error('ElevenLabs returned an empty audio response.');
       const audio=$('miaPreviewAudio');
       if(miaPreviewAudioUrl)URL.revokeObjectURL(miaPreviewAudioUrl);
       const audioType=response.headers.get('content-type')||'audio/mpeg';
@@ -326,7 +339,7 @@
         miaStatus('Your Mia Voice sample is converted. Tap Play Mia Voice to hear it through your iPhone.','Ready to play','good');
       }
       audio.onended=()=>{if(miaPreviewStream)miaStatus('Mia Voice sample finished. Tap Test microphone to hear another sample.','Test complete','good');};
-    }catch(err){console.warn('Mia Voice preview failed',err);miaStatus(err.message||'Mia Voice test failed. Check the ElevenLabs connection and try again.','Playback failed','bad');}
+    }catch(err){if(err.name==='AbortError')return;$('miaPreviewButton').disabled=false;$('miaStopPreviewButton').disabled=true;console.warn('Mia Voice preview failed',err);miaStatus(err.message||'Mia Voice test failed. Check the ElevenLabs connection and try again.','Playback failed','bad');}
   }
   $('miaPreviewButton').addEventListener('click',startMiaPreview);$('miaStopPreviewButton').addEventListener('click',stopMiaPreview);$('miaPlayPreviewButton').addEventListener('click',async()=>{try{await $('miaPreviewAudio').play();$('miaPlayPreviewButton').hidden=true;$('miaMicState').textContent='Mia Voice playback';miaStatus('Mia Voice is playing through this iPhone.','Mia Voice playing','good');}catch(err){miaStatus('Playback was blocked by Safari. Check iPhone silent mode and volume, then tap Play Mia Voice again.','Playback blocked','bad');}});
   function chooseMiaRecorderMime(){if(!window.MediaRecorder)return '';const choices=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'];return choices.find(type=>MediaRecorder.isTypeSupported?.(type))||'';}
